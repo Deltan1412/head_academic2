@@ -1,0 +1,29 @@
+{
+  "slug": "social-media-marketing-fundamentals",
+  "title": "Social Media Marketing Fundamentals",
+  "level": "Level 1",
+  "band": "A1",
+  "status": "done",
+  "lessons": [
+    {
+      "index": 1,
+      "wordType": "noun",
+      "title": "Social Media Nouns",
+      "objective": "Name and describe key social media tools and accounts",
+      "status": "done",
+      "deckStatus": "ready",
+      "gammaUrl": "https://gamma.app/docs/v1yk7fd0fws5q0m"
+    },
+    {
+      "index": 2,
+      "wordType": "verb",
+      "title": "Social Media Verbs",
+      "objective": "Describe daily marketing actions and understand team instructions",
+      "status": "done",
+      "deckStatus": "ready",
+      "gammaUrl": "https://gamma.app/docs/fn9bhi8j6ayh1r5"
+    }
+  ],
+  "createdAt": "2026-07-19T14:37:09.423Z",
+  "updatedAt": "2026-07-19T14:40:49.979Z"
+}

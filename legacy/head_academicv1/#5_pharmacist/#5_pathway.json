@@ -1,0 +1,343 @@
+{
+  "pathway_id": 5,
+  "tweaks": {
+    "prompt": "make me a course for a pharmacist working at a pharmacy \\",
+    "courseTitle": "Pharmacist",
+    "classType": "1 - 1",
+    "lessonLength": "45",
+    "studentJob": "",
+    "grammarFocus": "20%",
+    "communicationFocus": true,
+    "topic": "",
+    "levels": [
+      1
+    ],
+    "numLevels": null,
+    "wordTypeHint": ""
+  },
+  "levels": [
+    1
+  ],
+  "num_levels": 1,
+  "structured": [
+    {
+      "level": 1,
+      "title": "Everyday Pharmacy Talk",
+      "lessons": [
+        {
+          "lesson": 1,
+          "word_type": "noun",
+          "words": [
+            {
+              "word": "medicine",
+              "ipa": "/ˈmedsn/",
+              "chunk": "this medicine",
+              "example": "This medicine is for you.",
+              "level": "A1"
+            },
+            {
+              "word": "pharmacist",
+              "ipa": "/ˈfɑːrməsɪst/",
+              "chunk": "I am a pharmacist",
+              "example": "I am a pharmacist.",
+              "level": "A1"
+            },
+            {
+              "word": "prescription",
+              "ipa": "/prɪˈskrɪpʃn/",
+              "chunk": "your prescription",
+              "example": "Here is your prescription.",
+              "level": "A1"
+            },
+            {
+              "word": "pill",
+              "ipa": "/pɪl/",
+              "chunk": "one pill",
+              "example": "Take one pill a day.",
+              "level": "A1"
+            },
+            {
+              "word": "customer",
+              "ipa": "/ˈkʌstəmər/",
+              "chunk": "a customer",
+              "example": "A customer is here.",
+              "level": "A1"
+            },
+            {
+              "word": "counter",
+              "ipa": "/ˈkaʊntər/",
+              "chunk": "at the counter",
+              "example": "Please wait at the counter.",
+              "level": "A1"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "How can I help you?",
+              "meaning": "A polite way to offer help to a customer.",
+              "example": "Good morning. How can I help you?",
+              "level": "A1"
+            },
+            {
+              "phrase": "Here you are.",
+              "meaning": "Said when you give something to someone.",
+              "example": "Here you are. That is your medicine.",
+              "level": "A1"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "a / an with singular things",
+              "use": "Use 'a' before a consonant sound and 'an' before a vowel sound for one thing.",
+              "example": "It is a pill. It is an order."
+            }
+          ]
+        },
+        {
+          "lesson": 2,
+          "word_type": "verb",
+          "words": [
+            {
+              "word": "give",
+              "ipa": "/ɡɪv/",
+              "chunk": "give you the medicine",
+              "example": "I give you the medicine.",
+              "level": "A1"
+            },
+            {
+              "word": "show",
+              "ipa": "/ʃoʊ/",
+              "chunk": "show me the box",
+              "example": "Please show me the box.",
+              "level": "A1"
+            },
+            {
+              "word": "buy",
+              "ipa": "/baɪ/",
+              "chunk": "buy some medicine",
+              "example": "You can buy some medicine here.",
+              "level": "A1"
+            },
+            {
+              "word": "come",
+              "ipa": "/kʌm/",
+              "chunk": "come to the counter",
+              "example": "Please come to the counter.",
+              "level": "A1"
+            },
+            {
+              "word": "want",
+              "ipa": "/wɑːnt/",
+              "chunk": "want some pills",
+              "example": "Do you want some pills?",
+              "level": "A1"
+            },
+            {
+              "word": "look",
+              "ipa": "/lʊk/",
+              "chunk": "look at this",
+              "example": "Look at this label.",
+              "level": "A1"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "Take one tablet a day.",
+              "meaning": "A simple instruction for how often to take medicine.",
+              "example": "Take one tablet a day after food.",
+              "level": "A1"
+            },
+            {
+              "phrase": "Do you have a prescription?",
+              "meaning": "Asking a customer if they have a doctor's note.",
+              "example": "Do you have a prescription for this?",
+              "level": "A1"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "Simple present with I and you",
+              "use": "Use the base verb with 'I' and 'you' to talk about actions now or in general.",
+              "example": "I give you the pills. You want the medicine."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "created_at": "2026-07-10T10:44:43",
+  "generated_at": "2026-07-10T10:44:43",
+  "chat_sessions": [],
+  "active_session_id": null,
+  "history": [
+    {
+      "master_md": "# Pathway: Pharmacist English - Everyday Pharmacy Talk\n\n## Overview\n- Levels: 1\n- CEFR band: A1 to A1+\n- Target students: Vietnamese adult pharmacist working at a pharmacy, absolute or near beginner\n- Main communication goal: Greet customers, name common pharmacy items, and give simple instructions about taking medicine\n\n## Level 1 - Everyday Pharmacy Talk\nThis course gives an absolute beginner pharmacist the first English words and actions needed behind the counter. Lesson 1 builds concrete nouns for pharmacy things and people. Lesson 2 turns to simple everyday verbs for serving customers. Grammar is light (about 20%), so each lesson has one small, useful point, taught through examples and speaking practice.\n\n### Lesson 1 - noun\n- **Topic:** Things and people in the pharmacy\n- **Words (6):** medicine, pharmacist, prescription, pill, customer, counter\n- **Phrases (2):** How can I help you?, Here you are.\n- **Grammar (1):** a / an with singular things\n\n### Lesson 2 - verb\n- **Topic:** Helping a customer at the counter\n- **Words (6):** take, help, pay, wait, feel, need\n- **Phrases (2):** Take one tablet a day., Do you have a prescription?\n- **Grammar (1):** Simple present with I and you",
+      "structured": [
+        {
+          "level": 1,
+          "title": "Everyday Pharmacy Talk",
+          "lessons": [
+            {
+              "lesson": 1,
+              "word_type": "noun",
+              "words": [
+                {
+                  "word": "medicine",
+                  "ipa": "/ˈmed.ɪ.sɪn/",
+                  "chunk": "take your medicine",
+                  "example": "This medicine is for your cough.",
+                  "level": "A1"
+                },
+                {
+                  "word": "pharmacist",
+                  "ipa": "/ˈfɑːr.mə.sɪst/",
+                  "chunk": "ask the pharmacist",
+                  "example": "I am the pharmacist. I can help you.",
+                  "level": "A1"
+                },
+                {
+                  "word": "prescription",
+                  "ipa": "/prɪˈskrɪp.ʃən/",
+                  "chunk": "a doctor's prescription",
+                  "example": "Can I see your prescription, please?",
+                  "level": "A1"
+                },
+                {
+                  "word": "pill",
+                  "ipa": "/pɪl/",
+                  "chunk": "a small pill",
+                  "example": "Take one pill after breakfast.",
+                  "level": "A1"
+                },
+                {
+                  "word": "customer",
+                  "ipa": "/ˈkʌs.tə.mər/",
+                  "chunk": "a new customer",
+                  "example": "A customer is waiting at the counter.",
+                  "level": "A1"
+                },
+                {
+                  "word": "counter",
+                  "ipa": "/ˈkaʊn.tər/",
+                  "chunk": "at the counter",
+                  "example": "Please come to the counter.",
+                  "level": "A1"
+                }
+              ],
+              "phrases": [
+                {
+                  "phrase": "How can I help you?",
+                  "meaning": "A polite way to start helping a customer.",
+                  "example": "Good morning. How can I help you?",
+                  "level": "A1"
+                },
+                {
+                  "phrase": "Here you are.",
+                  "meaning": "Said when you give something to someone.",
+                  "example": "Here you are. That is your medicine.",
+                  "level": "A1"
+                }
+              ],
+              "grammar": [
+                {
+                  "point": "a / an with singular things",
+                  "use": "Use 'a' before a consonant sound and 'an' before a vowel sound to talk about one thing.",
+                  "example": "It is a pill. It is an order."
+                }
+              ]
+            },
+            {
+              "lesson": 2,
+              "word_type": "verb",
+              "words": [
+                {
+                  "word": "take",
+                  "ipa": "/teɪk/",
+                  "chunk": "take the medicine",
+                  "example": "Take this pill in the morning.",
+                  "level": "A1"
+                },
+                {
+                  "word": "help",
+                  "ipa": "/help/",
+                  "chunk": "help a customer",
+                  "example": "I can help you now.",
+                  "level": "A1"
+                },
+                {
+                  "word": "pay",
+                  "ipa": "/peɪ/",
+                  "chunk": "pay at the counter",
+                  "example": "You can pay here, please.",
+                  "level": "A1"
+                },
+                {
+                  "word": "wait",
+                  "ipa": "/weɪt/",
+                  "chunk": "wait a moment",
+                  "example": "Please wait one minute.",
+                  "level": "A1"
+                },
+                {
+                  "word": "feel",
+                  "ipa": "/fiːl/",
+                  "chunk": "feel sick",
+                  "example": "Do you feel better today?",
+                  "level": "A1"
+                },
+                {
+                  "word": "need",
+                  "ipa": "/niːd/",
+                  "chunk": "need some medicine",
+                  "example": "I need something for a headache.",
+                  "level": "A1"
+                }
+              ],
+              "phrases": [
+                {
+                  "phrase": "Take one tablet a day.",
+                  "meaning": "A simple instruction for how often to use medicine.",
+                  "example": "Take one tablet a day after food.",
+                  "level": "A1"
+                },
+                {
+                  "phrase": "Do you have a prescription?",
+                  "meaning": "Asking if the customer has a doctor's note.",
+                  "example": "Do you have a prescription for this?",
+                  "level": "A1"
+                }
+              ],
+              "grammar": [
+                {
+                  "point": "Simple present with I and you",
+                  "use": "Use the base verb with 'I' and 'you' to talk about now and habits.",
+                  "example": "I help you. You take one pill."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "redo_history": [],
+  "chat_messages": [
+    {
+      "id": "4b2b6843ba7b49a187a4abe443d3ce11",
+      "role": "user",
+      "content": "change the lesson 2 vocabulary",
+      "created_at": "2026-07-10T10:45:42",
+      "session_id": null
+    },
+    {
+      "id": "69bc90eb0c324678b2728dd8dbe11dc7",
+      "role": "assistant",
+      "content": "Updated the master plan with your changes.",
+      "created_at": "2026-07-10T10:45:42",
+      "session_id": null
+    }
+  ],
+  "revised_at": "2026-07-10T10:45:42",
+  "reverted_at": "2026-07-10T10:46:15",
+  "redo_at": "2026-07-10T10:46:16"
+}

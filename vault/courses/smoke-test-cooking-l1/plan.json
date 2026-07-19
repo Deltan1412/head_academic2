@@ -1,0 +1,20 @@
+{
+  "slug": "smoke-test-cooking-l1",
+  "title": "Smoke Test Course — Cooking Basics, Level 1",
+  "level": "Level 1",
+  "band": "A2",
+  "status": "awaiting_approval",
+  "lessons": [
+    {
+      "index": 1,
+      "wordType": "noun",
+      "title": "Kitchen Tools & Ingredients",
+      "objective": "Describe kitchen tools, ingredients, and a simple recipe confidently",
+      "status": "pending",
+      "deckStatus": "pending",
+      "gammaUrl": null
+    }
+  ],
+  "createdAt": "2026-07-19T13:59:04.569Z",
+  "updatedAt": "2026-07-19T13:59:12.635Z"
+}

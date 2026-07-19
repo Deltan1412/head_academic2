@@ -1,0 +1,37 @@
+[
+  {
+    "id": "r1",
+    "label": "Rebalance Lesson 1 grammar: keep passive voice primary and make relative clauses a lighter secondary point to protect speaking time.",
+    "severity": "required"
+  },
+  {
+    "id": "r2",
+    "label": "Add per-stage timing to the slide flow template to confirm the 45-minute lesson stays speaking-heavy.",
+    "severity": "required"
+  },
+  {
+    "id": "r3",
+    "label": "Keep Lesson 2's negotiation tightly scaffolded with fixed sentence frames so closing stays achievable at A2+/B1-.",
+    "severity": "required"
+  },
+  {
+    "id": "o1",
+    "label": "Add a short course theme or slogan to strengthen course identity.",
+    "severity": "optional"
+  },
+  {
+    "id": "o2",
+    "label": "Include a small bank of natural reactions/boosters to keep negotiation exchanges natural.",
+    "severity": "optional"
+  },
+  {
+    "id": "o3",
+    "label": "Add a list of anticipated Vietnamese-learner errors at course level to guide error-correction slides.",
+    "severity": "optional"
+  },
+  {
+    "id": "o4",
+    "label": "Tighten one or two outcomes to be more measurable (e.g. use at least one comparison structure).",
+    "severity": "optional"
+  }
+]

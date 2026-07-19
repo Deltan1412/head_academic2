@@ -1,0 +1,20 @@
+{
+  "slug": "smoke-test-verb-l1",
+  "title": "Smoke Test Course — Level 1",
+  "level": "Level 1",
+  "band": "A2",
+  "status": "done",
+  "lessons": [
+    {
+      "index": 1,
+      "wordType": "verb",
+      "title": "Daily Work Actions",
+      "objective": "Describe common workplace actions confidently using 6 action verbs, 2 phrases, and light present-simple / \"I'll + verb\" grammar.",
+      "status": "done",
+      "deckStatus": "ready",
+      "gammaUrl": "https://gamma.app/docs/1hwq9bn1dusowde"
+    }
+  ],
+  "createdAt": "2026-07-19T11:55:25.662Z",
+  "updatedAt": "2026-07-19T11:58:48.225Z"
+}

@@ -1,0 +1,353 @@
+{
+  "pathway_id": 2,
+  "tweaks": {
+    "prompt": "a salesman in car industry",
+    "courseTitle": "",
+    "classType": "1 - 1",
+    "lessonLength": "45",
+    "studentJob": "",
+    "grammarFocus": "50%",
+    "communicationFocus": true,
+    "topic": "",
+    "levels": [
+      4
+    ],
+    "numLevels": null,
+    "wordTypeHint": ""
+  },
+  "levels": [
+    4
+  ],
+  "num_levels": 1,
+  "structured": [
+    {
+      "level": 4,
+      "title": "Selling Cars with Confidence",
+      "lessons": [
+        {
+          "lesson": 1,
+          "word_type": "noun",
+          "words": [
+            {
+              "word": "dealership",
+              "ipa": "/ˈdiːlərʃɪp/",
+              "chunk": "our main dealership",
+              "example": "Every car in our dealership comes fully checked.",
+              "level": "A2"
+            },
+            {
+              "word": "warranty",
+              "ipa": "/ˈwɔːrənti/",
+              "chunk": "a three-year warranty",
+              "example": "This model comes with a three-year warranty.",
+              "level": "A2"
+            },
+            {
+              "word": "mileage",
+              "ipa": "/ˈmaɪlɪdʒ/",
+              "chunk": "low mileage",
+              "example": "The mileage on this car is really low for its age.",
+              "level": "A2"
+            },
+            {
+              "word": "financing",
+              "ipa": "/ˈfaɪnænsɪŋ/",
+              "chunk": "flexible financing",
+              "example": "We can arrange flexible financing to suit your budget.",
+              "level": "B1"
+            },
+            {
+              "word": "discount",
+              "ipa": "/ˈdɪskaʊnt/",
+              "chunk": "a small discount",
+              "example": "I can offer you a small discount on this one.",
+              "level": "A2"
+            },
+            {
+              "word": "upgrade",
+              "ipa": "/ˈʌpɡreɪd/",
+              "chunk": "an easy upgrade",
+              "example": "The leather seats are a popular upgrade.",
+              "level": "B1"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "within your budget",
+              "meaning": "at a price you can afford",
+              "example": "Let me show you a few options within your budget.",
+              "level": "A2"
+            },
+            {
+              "phrase": "at the end of the day",
+              "meaning": "used to state the most important point",
+              "example": "At the end of the day, this car gives you the best value.",
+              "level": "B1"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "Passive voice (simple)",
+              "use": "focus on the action when the doer is unknown or unimportant",
+              "example": "The car is serviced before every sale."
+            },
+            {
+              "point": "Relative clauses (basic)",
+              "use": "add information about a noun using who, which, or that",
+              "example": "This is the model that most families choose."
+            }
+          ]
+        },
+        {
+          "lesson": 2,
+          "word_type": "noun",
+          "words": [
+            {
+              "word": "negotiation",
+              "ipa": "/nɪˌɡoʊʃiˈeɪʃən/",
+              "chunk": "open the negotiation",
+              "example": "The negotiation went smoothly and we agreed on a price.",
+              "level": "B1"
+            },
+            {
+              "word": "recommendation",
+              "ipa": "/ˌrɛkəmənˈdeɪʃən/",
+              "chunk": "make a recommendation",
+              "example": "My recommendation would be the hybrid version.",
+              "level": "B1"
+            },
+            {
+              "word": "comparison",
+              "ipa": "/kəmˈpærɪsən/",
+              "chunk": "a fair comparison",
+              "example": "Let me give you a quick comparison of the two models.",
+              "level": "B1"
+            },
+            {
+              "word": "trade-in",
+              "ipa": "/ˈtreɪd ɪn/",
+              "chunk": "the trade-in value",
+              "example": "The trade-in value of your old car is quite good.",
+              "level": "B1"
+            },
+            {
+              "word": "deposit",
+              "ipa": "/dɪˈpɑːzɪt/",
+              "chunk": "leave a deposit",
+              "example": "You can leave a small deposit to hold the car today.",
+              "level": "A2"
+            },
+            {
+              "word": "delivery",
+              "ipa": "/dɪˈlɪvəri/",
+              "chunk": "the delivery date",
+              "example": "We can arrange delivery for next week.",
+              "level": "A2"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "let me walk you through the options",
+              "meaning": "let me explain each choice step by step",
+              "example": "Before you decide, let me walk you through the options.",
+              "level": "B1"
+            },
+            {
+              "phrase": "that works for me",
+              "meaning": "I agree, that is acceptable",
+              "example": "If you can include the mats, that works for me.",
+              "level": "A2"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "First conditional (type 1)",
+              "use": "talk about a likely result of a real condition",
+              "example": "If you sign today, I will include the extended warranty."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "created_at": "2026-07-03T14:26:58",
+  "generated_at": "2026-07-03T14:26:58",
+  "chat_sessions": [],
+  "active_session_id": null,
+  "history": [
+    {
+      "master_md": "# Pathway: Selling Cars with Confidence (Level 4)\n\n## Overview\n- Levels: 1 (Level 4 only)\n- CEFR band: A2+ to B1-\n- Target students: A car industry salesman building professional, customer-facing English.\n- Main communication goal: Handle a full sales conversation, describe vehicles and deals, negotiate, and justify recommendations with more developed answers.\n\n## Level 4 - Selling Cars with Confidence\nThis course lifts a lower-intermediate salesperson toward B1-. It builds semi-formal, collocational sales language and pushes longer, better-organised answers using passive voice, relative clauses, first conditional, and present perfect. Both lessons are anchored in real showroom and negotiation moments.\n\n### Lesson 1 - noun\n- **Topic:** In the showroom: describing the car, the deal, and the paperwork.\n- **Words (6):** dealership, warranty, mileage, financing, discount, upgrade\n- **Phrases (2):** within your budget, at the end of the day\n- **Grammar (2):** Passive voice (simple), Relative clauses (basic)\n\n### Lesson 2 - verb\n- **Topic:** Closing the deal: recommending, comparing, and negotiating.\n- **Words (6):** negotiate, recommend, compare, afford, deliver, guarantee\n- **Phrases (2):** let me walk you through the options, that works for me\n- **Grammar (1):** First conditional (type 1)",
+      "structured": [
+        {
+          "level": 4,
+          "title": "Selling Cars with Confidence",
+          "lessons": [
+            {
+              "lesson": 1,
+              "word_type": "noun",
+              "words": [
+                {
+                  "word": "dealership",
+                  "ipa": "/ˈdiːlərʃɪp/",
+                  "chunk": "a trusted local dealership",
+                  "example": "We are the largest dealership in the city, so we always have stock.",
+                  "level": "A2"
+                },
+                {
+                  "word": "warranty",
+                  "ipa": "/ˈwɒrənti/",
+                  "chunk": "a five year warranty",
+                  "example": "This model comes with a five year warranty on the engine.",
+                  "level": "B1"
+                },
+                {
+                  "word": "mileage",
+                  "ipa": "/ˈmaɪlɪdʒ/",
+                  "chunk": "low mileage for its age",
+                  "example": "This car has very low mileage, only 20,000 kilometres.",
+                  "level": "B1"
+                },
+                {
+                  "word": "financing",
+                  "ipa": "/ˈfaɪnænsɪŋ/",
+                  "chunk": "flexible financing options",
+                  "example": "We offer flexible financing, so you can pay monthly.",
+                  "level": "B1"
+                },
+                {
+                  "word": "discount",
+                  "ipa": "/ˈdɪskaʊnt/",
+                  "chunk": "a small discount for you",
+                  "example": "I can give you a small discount if you decide today.",
+                  "level": "A2"
+                },
+                {
+                  "word": "upgrade",
+                  "ipa": "/ˈʌpɡreɪd/",
+                  "chunk": "a worthwhile upgrade",
+                  "example": "The leather seats are a nice upgrade from the basic model.",
+                  "level": "B1"
+                }
+              ],
+              "phrases": [
+                {
+                  "phrase": "within your budget",
+                  "meaning": "not more than the money you want to spend",
+                  "example": "Let me show you two cars that are within your budget.",
+                  "level": "B1"
+                },
+                {
+                  "phrase": "at the end of the day",
+                  "meaning": "used to say what matters most, after everything",
+                  "example": "At the end of the day, you want a car you can rely on.",
+                  "level": "B1"
+                }
+              ],
+              "grammar": [
+                {
+                  "point": "Passive voice (simple)",
+                  "use": "Focus on the car or the action, not who does it, which sounds professional.",
+                  "example": "This model is made in Japan and is serviced every year."
+                },
+                {
+                  "point": "Relative clauses (basic)",
+                  "use": "Add detail about a car or feature using who, which, or that.",
+                  "example": "This is the car that comes with the longer warranty."
+                }
+              ]
+            },
+            {
+              "lesson": 2,
+              "word_type": "verb",
+              "words": [
+                {
+                  "word": "negotiate",
+                  "ipa": "/nɪˈɡoʊʃieɪt/",
+                  "chunk": "negotiate a better price",
+                  "example": "We can negotiate the price if you take the older model.",
+                  "level": "B1"
+                },
+                {
+                  "word": "recommend",
+                  "ipa": "/ˌrekəˈmend/",
+                  "chunk": "recommend the hybrid",
+                  "example": "For city driving, I would recommend the hybrid version.",
+                  "level": "A2"
+                },
+                {
+                  "word": "compare",
+                  "ipa": "/kəmˈpeər/",
+                  "chunk": "compare the two models",
+                  "example": "Let us compare the two models side by side.",
+                  "level": "A2"
+                },
+                {
+                  "word": "afford",
+                  "ipa": "/əˈfɔːrd/",
+                  "chunk": "afford the monthly payments",
+                  "example": "With this plan, most customers can easily afford the monthly payments.",
+                  "level": "B1"
+                },
+                {
+                  "word": "deliver",
+                  "ipa": "/dɪˈlɪvər/",
+                  "chunk": "deliver it to your home",
+                  "example": "We can deliver the car to your home next week.",
+                  "level": "A2"
+                },
+                {
+                  "word": "guarantee",
+                  "ipa": "/ˌɡærənˈtiː/",
+                  "chunk": "guarantee the best deal",
+                  "example": "I guarantee you will not find a better deal in this city.",
+                  "level": "B1"
+                }
+              ],
+              "phrases": [
+                {
+                  "phrase": "let me walk you through the options",
+                  "meaning": "let me explain each choice step by step",
+                  "example": "Before you decide, let me walk you through the options.",
+                  "level": "B1"
+                },
+                {
+                  "phrase": "that works for me",
+                  "meaning": "that is acceptable, I agree",
+                  "example": "You can pick it up on Friday? That works for me.",
+                  "level": "B1"
+                }
+              ],
+              "grammar": [
+                {
+                  "point": "First conditional (type 1)",
+                  "use": "Talk about a real result of a possible action, useful for offers and deals.",
+                  "example": "If you buy today, I will include free servicing for one year."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "redo_history": [],
+  "chat_messages": [
+    {
+      "id": "04140fa67ddd430cb56a207528609051",
+      "role": "user",
+      "content": "change the first lesson to noun also",
+      "created_at": "2026-07-03T14:28:32",
+      "session_id": null
+    },
+    {
+      "id": "96c9369d51de4c73a1e332d65b8945bd",
+      "role": "assistant",
+      "content": "Updated the master plan with your changes.",
+      "created_at": "2026-07-03T14:28:32",
+      "session_id": null
+    }
+  ],
+  "revised_at": "2026-07-03T14:28:32",
+  "reverted_at": "2026-07-03T14:28:58",
+  "redo_at": "2026-07-03T14:28:59"
+}

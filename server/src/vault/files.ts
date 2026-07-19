@@ -1,0 +1,45 @@
+// Vault-scoped file access. Backs the agent's custom read_file/write_file/list_dir
+// tools, so the agent has "full control of the folder" but cannot escape it.
+// Every path is resolved and asserted to live inside the vault — a bare startsWith
+// check would wrongly admit a sibling like `vault-evil/`, so we require an exact
+// match or a real path separator boundary.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { config } from '../config.js';
+
+const VAULT = path.resolve(config.vaultDir);
+
+export class VaultScopeError extends Error {}
+
+function resolveInVault(relPath: string): string {
+  const clean = (relPath ?? '').replace(/^[/\\]+/, ''); // treat as vault-relative
+  const abs = path.resolve(VAULT, clean);
+  if (abs !== VAULT && !abs.startsWith(VAULT + path.sep)) {
+    throw new VaultScopeError(`path escapes the vault: ${relPath}`);
+  }
+  return abs;
+}
+
+export async function readVaultFile(relPath: string): Promise<string> {
+  return fs.readFile(resolveInVault(relPath), 'utf8');
+}
+
+export async function writeVaultFile(relPath: string, content: string): Promise<void> {
+  const abs = resolveInVault(relPath);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(abs, content, 'utf8');
+}
+
+export interface DirEntry {
+  name: string;
+  type: 'file' | 'dir';
+}
+
+export async function listVaultDir(relPath = ''): Promise<DirEntry[]> {
+  const abs = resolveInVault(relPath);
+  const entries = await fs.readdir(abs, { withFileTypes: true });
+  return entries
+    .filter((e) => !e.name.startsWith('.')) // hide .sessions and dotfiles from the agent
+    .map((e) => ({ name: e.name, type: e.isDirectory() ? ('dir' as const) : ('file' as const) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

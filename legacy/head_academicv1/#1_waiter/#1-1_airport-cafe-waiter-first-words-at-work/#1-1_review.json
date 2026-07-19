@@ -1,0 +1,37 @@
+[
+  {
+    "id": "r1",
+    "label": "Resolve the level/timing mismatch: relabel as Level 2 (A1+) for the 45-min format, or switch to the 30-min Level 1 format to match the A1 label.",
+    "severity": "required"
+  },
+  {
+    "id": "r2",
+    "label": "Add an explicit target slide count per lesson (e.g., 22-25 slides) to the Slide Flow Template.",
+    "severity": "required"
+  },
+  {
+    "id": "r3",
+    "label": "Add a short Lesson 1 review to the Lesson 2 warm-up so the course recycles prior language.",
+    "severity": "required"
+  },
+  {
+    "id": "o1",
+    "label": "Add natural reactions/conversation boosters (e.g., 'Of course,' 'Right away') to make role-plays sound less robotic.",
+    "severity": "optional"
+  },
+  {
+    "id": "o2",
+    "label": "Label the course explicitly as a 2-lesson micro-course so the limited progression reads as intentional.",
+    "severity": "optional"
+  },
+  {
+    "id": "o3",
+    "label": "Specify the pronunciation drill targets per lesson on the 'Say it clearly' slide (e.g., 'receipt', 'sandwich').",
+    "severity": "optional"
+  },
+  {
+    "id": "o4",
+    "label": "Make the one-vocabulary-item-per-slide rule explicit in the slide flow numbering to prevent merging items.",
+    "severity": "optional"
+  }
+]

@@ -1,0 +1,177 @@
+{
+  "pathway_id": 3,
+  "tweaks": {
+    "prompt": "Vietnamese traveling to the US",
+    "courseTitle": "USA travel",
+    "classType": "1 - 1",
+    "lessonLength": "50",
+    "studentJob": "",
+    "grammarFocus": "50%",
+    "communicationFocus": true,
+    "topic": "",
+    "levels": [
+      3
+    ],
+    "numLevels": null,
+    "wordTypeHint": ""
+  },
+  "levels": [
+    3
+  ],
+  "num_levels": 1,
+  "structured": [
+    {
+      "level": 3,
+      "title": "USA Travel: Getting There and Getting Around",
+      "lessons": [
+        {
+          "lesson": 1,
+          "word_type": "noun",
+          "words": [
+            {
+              "word": "terminal",
+              "ipa": "/ˈtɜːrmɪnl/",
+              "chunk": "the international terminal",
+              "example": "Our flight leaves from the international terminal.",
+              "level": "A2"
+            },
+            {
+              "word": "passport",
+              "ipa": "/ˈpæspɔːrt/",
+              "chunk": "show your passport",
+              "example": "Please show your passport at the desk.",
+              "level": "A2"
+            },
+            {
+              "word": "boarding pass",
+              "ipa": "/ˈbɔːrdɪŋ pæs/",
+              "chunk": "print your boarding pass",
+              "example": "You can print your boarding pass at home.",
+              "level": "A2"
+            },
+            {
+              "word": "customs",
+              "ipa": "/ˈkʌstəmz/",
+              "chunk": "go through customs",
+              "example": "We had to go through customs after we landed.",
+              "level": "A2+"
+            },
+            {
+              "word": "luggage",
+              "ipa": "/ˈlʌɡɪdʒ/",
+              "chunk": "collect your luggage",
+              "example": "You collect your luggage on the lower floor.",
+              "level": "A2"
+            },
+            {
+              "word": "gate",
+              "ipa": "/ɡeɪt/",
+              "chunk": "the boarding gate",
+              "example": "Our boarding gate is number 22.",
+              "level": "A2"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "Where can I find...?",
+              "meaning": "A polite way to ask for the location of something.",
+              "example": "Where can I find the baggage area?",
+              "level": "A2"
+            },
+            {
+              "phrase": "I'm here on vacation.",
+              "meaning": "Tells an officer or local why you are visiting.",
+              "example": "I'm here on vacation for two weeks.",
+              "level": "A2"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "\"going to\" for plans",
+              "use": "Talk about plans and intentions you already have.",
+              "example": "I'm going to visit New York first."
+            }
+          ]
+        },
+        {
+          "lesson": 2,
+          "word_type": "verb",
+          "words": [
+            {
+              "word": "board",
+              "ipa": "/bɔːrd/",
+              "chunk": "board the plane",
+              "example": "We board the plane in ten minutes.",
+              "level": "A2"
+            },
+            {
+              "word": "check in",
+              "ipa": "/tʃek ɪn/",
+              "chunk": "check in at the hotel",
+              "example": "We can check in at the hotel after 3 p.m.",
+              "level": "A2"
+            },
+            {
+              "word": "rent",
+              "ipa": "/rent/",
+              "chunk": "rent a car",
+              "example": "I want to rent a car for the weekend.",
+              "level": "A2+"
+            },
+            {
+              "word": "exchange",
+              "ipa": "/ɪksˈtʃeɪndʒ/",
+              "chunk": "exchange money",
+              "example": "Where can I exchange money near here?",
+              "level": "A2+"
+            },
+            {
+              "word": "tip",
+              "ipa": "/tɪp/",
+              "chunk": "tip the driver",
+              "example": "In the US, people usually tip the driver.",
+              "level": "A2"
+            },
+            {
+              "word": "reserve",
+              "ipa": "/rɪˈzɜːrv/",
+              "chunk": "reserve a table",
+              "example": "Should I reserve a table for tonight?",
+              "level": "A2+"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "Could you tell me how to get to...?",
+              "meaning": "A polite way to ask for directions.",
+              "example": "Could you tell me how to get to Times Square?",
+              "level": "A2+"
+            },
+            {
+              "phrase": "How much does it cost?",
+              "meaning": "Ask about the price of a service or ticket.",
+              "example": "How much does it cost to take a taxi downtown?",
+              "level": "A2"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "modal \"should\" for advice",
+              "use": "Ask for and give simple advice in travel situations.",
+              "example": "You should reserve a table before you go."
+            },
+            {
+              "point": "\"will\" for on-the-spot decisions",
+              "use": "Make a quick decision at the moment of speaking.",
+              "example": "It's raining, so I'll take a taxi."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "created_at": "2026-07-03T15:48:44",
+  "generated_at": "2026-07-03T15:48:44",
+  "chat_sessions": [],
+  "active_session_id": null
+}

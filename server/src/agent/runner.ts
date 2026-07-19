@@ -1,0 +1,147 @@
+// Wraps the Claude Agent SDK query() into two operations the services use:
+//   runChatTurn     — one streamed brainstorming/chat turn (may call propose_course)
+//   runLessonWriter — one non-interactive turn that writes a single lesson file
+// Auth is the Claude subscription via ~/.claude/.credentials.json (no API key).
+import { query } from '@anthropic-ai/claude-agent-sdk';
+import { buildSystemPrompt, renderTranscript } from './prompt.js';
+import { buildToolServer, type ToolContext } from './tools.js';
+import { resolveModel } from '../vault/settings.js';
+import { log } from '../log.js';
+import type { CoursePlan, Message } from '../types.js';
+
+interface RunOptions {
+  systemPrompt: string;
+  prompt: string;
+  ctx: ToolContext;
+  tag: string; // short label for the activity log, e.g. "chat" or "lesson-2"
+  onToken?: (text: string) => void;
+}
+
+// A short human hint for a tool call: the file path, or a course title/slug.
+function describeTool(name: string, input: any): string {
+  const short = name.replace(/^mcp__[^_]+__|^mcp__.*?__/, ''); // strip mcp__server__ prefix
+  const hint = input?.path ?? input?.title ?? input?.slug ?? '';
+  const size = typeof input?.content === 'string' ? ` (${input.content.length} chars)` : '';
+  return `${short}${hint ? ' ' + hint : ''}${size}`;
+}
+
+// Low-level single turn. Streams text deltas out via onToken, returns the full text.
+// Logs a timestamped play-by-play so a slow turn is explainable: which tools it called,
+// when it stopped thinking and started writing, and where the wall-clock actually went.
+async function runQuery(opts: RunOptions): Promise<string> {
+  const { server, serverName, allowedTools } = buildToolServer(opts.ctx);
+  let text = '';
+
+  const start = Date.now();
+  const at = () => `+${((Date.now() - start) / 1000).toFixed(1)}s`;
+  // trace: one JSON line to the debug log + a pretty console line for live watching.
+  const trace = (phase: string, fields: Record<string, unknown>, pretty: string) => {
+    log('agent', { tag: opts.tag, phase, atMs: Date.now() - start, ...fields });
+    console.log(`[agent ${opts.tag}] ${pretty}`);
+  };
+  let wroteText = false; // flip on the first text delta, so we timestamp thinking->writing
+
+  // Resolved per-run, so a model change from the UI takes effect on the next turn.
+  const model = await resolveModel();
+  trace('start', { model: model ?? null }, `start${model ? ` (${model})` : ''}`);
+
+  const iterator = query({
+    prompt: opts.prompt,
+    options: {
+      systemPrompt: opts.systemPrompt,
+      ...(model ? { model } : {}),
+      mcpServers: { [serverName]: server },
+      allowedTools,
+      settingSources: [], // don't sweep CLAUDE.md / project settings off disk
+      includePartialMessages: true,
+      permissionMode: 'bypassPermissions',
+      maxTurns: 24,
+    },
+  });
+
+  for await (const msg of iterator as AsyncIterable<any>) {
+    if (msg.type === 'stream_event') {
+      const ev = msg.event;
+      if (ev?.type === 'content_block_delta' && ev.delta?.type === 'text_delta') {
+        if (!wroteText) {
+          wroteText = true;
+          trace('writing', {}, `${at()} writing reply`);
+        }
+        opts.onToken?.(ev.delta.text);
+      }
+    } else if (msg.type === 'assistant') {
+      for (const block of msg.message?.content ?? []) {
+        if (block.type === 'text') text += block.text;
+        else if (block.type === 'tool_use') {
+          const short = block.name.replace(/^mcp__.*?__/, '');
+          trace('tool', { tool: short, input: block.input }, `${at()} tool ${describeTool(block.name, block.input)}`);
+        }
+      }
+    } else if (msg.type === 'result') {
+      const inTok = msg.usage?.input_tokens ?? 0;
+      const outTok = msg.usage?.output_tokens ?? 0;
+      const wall = ((msg.duration_ms ?? 0) / 1000).toFixed(1);
+      const api = ((msg.duration_api_ms ?? 0) / 1000).toFixed(1);
+      const ttft = msg.ttft_ms != null ? `${(msg.ttft_ms / 1000).toFixed(1)}s` : 'n/a';
+      trace(
+        'done',
+        { wallMs: msg.duration_ms, apiMs: msg.duration_api_ms, ttftMs: msg.ttft_ms ?? null, numTurns: msg.num_turns, inTok, outTok },
+        `done  ${wall}s wall · ${api}s api · ttft ${ttft} · ${msg.num_turns} turns · ${inTok} in / ${outTok} out tok`,
+      );
+    }
+  }
+  return text.trim();
+}
+
+// A brainstorming/chat turn. Returns the reply text and any course the agent proposed.
+export async function runChatTurn(args: {
+  history: Message[];
+  userMessage: string;
+  onToken: (text: string) => void;
+}): Promise<{ text: string; proposed: CoursePlan | null }> {
+  const systemPrompt = await buildSystemPrompt();
+  const transcript = renderTranscript(args.history);
+  const prompt = transcript
+    ? `Conversation so far:\n${transcript}\n\nTeacher: ${args.userMessage}`
+    : args.userMessage;
+
+  let proposed: CoursePlan | null = null;
+  const text = await runQuery({
+    systemPrompt,
+    prompt,
+    tag: 'chat',
+    onToken: args.onToken,
+    ctx: {
+      onProposeCourse: async (plan) => {
+        proposed = plan;
+      },
+    },
+  });
+  return { text, proposed };
+}
+
+// Generate one lesson's markdown into courses/<slug>/lesson-<index>.md.
+export async function runLessonWriter(args: {
+  plan: CoursePlan;
+  lessonIndex: number;
+}): Promise<void> {
+  const systemPrompt = await buildSystemPrompt();
+  const lesson = args.plan.lessons.find((l) => l.index === args.lessonIndex);
+  if (!lesson) throw new Error(`lesson ${args.lessonIndex} not in plan`);
+
+  const prompt =
+    `Write lesson ${lesson.index} of the course at courses/${args.plan.slug}/.\n` +
+    `First read courses/${args.plan.slug}/course.md for the full plan and vocabulary.\n` +
+    `This is a ${lesson.wordType} day titled "${lesson.title}".\n` +
+    `Objective: ${lesson.objective}\n\n` +
+    `Produce the complete slide-by-slide lesson following the house style (Purpose / Content / ` +
+    `Teacher Action / Student Output / Design Notes per slide) and save it with write_file to ` +
+    `courses/${args.plan.slug}/lesson-${lesson.index}.md. Write the file; do not print it in chat.`;
+
+  await runQuery({
+    systemPrompt,
+    prompt,
+    tag: `lesson-${lesson.index}`,
+    ctx: { onProposeCourse: async () => {} }, // not used during generation
+  });
+}

@@ -1,0 +1,20 @@
+{
+  "slug": "social-media-marketing-a1",
+  "title": "Social Media Marketing Fundamentals",
+  "level": "Level 1",
+  "band": "A1",
+  "status": "awaiting_approval",
+  "lessons": [
+    {
+      "index": 1,
+      "wordType": "noun",
+      "title": "Social Media Nouns",
+      "objective": "Name and describe key social media nouns; use simple noun phrases in context",
+      "status": "pending",
+      "deckStatus": "pending",
+      "gammaUrl": null
+    }
+  ],
+  "createdAt": "2026-07-19T14:33:34.287Z",
+  "updatedAt": "2026-07-19T14:33:38.501Z"
+}

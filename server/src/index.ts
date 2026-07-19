@@ -1,0 +1,40 @@
+// Server bootstrap: mount routes, enable CORS for the Vite dev origin, start listening.
+import express from 'express';
+import cors from 'cors';
+import { config } from './config.js';
+import { sessionsRouter } from './routes/sessions.js';
+import { coursesRouter } from './routes/courses.js';
+import { streamRouter } from './routes/stream.js';
+import { settingsRouter } from './routes/settings.js';
+import { gammaConfigured } from './gamma/client.js';
+import { log, logFile } from './log.js';
+
+const app = express();
+app.use(cors({ origin: config.webOrigin }));
+app.use(express.json({ limit: '2mb' }));
+
+// Log every API call as one JSON line: method, path, status, duration.
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () =>
+    log('http', { method: req.method, path: req.originalUrl, status: res.statusCode, ms: Date.now() - start }),
+  );
+  next();
+});
+
+app.get('/api/health', (_req, res) =>
+  res.json({ ok: true, gamma: gammaConfigured(), model: config.model ?? 'sdk-default' }),
+);
+
+app.use('/api/sessions', sessionsRouter);
+app.use('/api/sessions', streamRouter); // GET /api/sessions/:id/stream
+app.use('/api/courses', coursesRouter);
+app.use('/api', settingsRouter); // GET /api/models, GET+PUT /api/settings/model
+
+app.listen(config.port, () => {
+  console.log(`head_academic v3 API on http://localhost:${config.port}`);
+  console.log(`  vault:    ${config.vaultDir}`);
+  console.log(`  guidance: ${config.guidancePath}`);
+  console.log(`  gamma:    ${gammaConfigured() ? 'configured' : 'not set (markdown fallback)'}`);
+  console.log(`  log:      ${logFile}`);
+});

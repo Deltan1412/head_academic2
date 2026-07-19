@@ -1,0 +1,21 @@
+{
+  "course_id": "4-1",
+  "decks": [
+    {
+      "lesson": 1,
+      "file": "#4-1_lesson-1.md",
+      "status": "completed",
+      "gamma_id": "g_jw3sso1km0ppo7n",
+      "gamma_url": "https://gamma.app/docs/4mi0yj21ap22vlw",
+      "error": null
+    },
+    {
+      "lesson": 2,
+      "file": "#4-1_lesson-2.md",
+      "status": "completed",
+      "gamma_id": "g_c6lnahwkhqnojvm",
+      "gamma_url": "https://gamma.app/docs/18a6glnirnk8gqh",
+      "error": null
+    }
+  ]
+}

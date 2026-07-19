@@ -1,0 +1,327 @@
+{
+  "pathway_id": 1,
+  "tweaks": {
+    "prompt": "make me a lesson to teach a waiter serving in an international airport cafe",
+    "courseTitle": "Waiter",
+    "classType": "1 - 1",
+    "lessonLength": "45",
+    "studentJob": "",
+    "grammarFocus": "20%",
+    "communicationFocus": true,
+    "topic": "",
+    "levels": [
+      1
+    ],
+    "numLevels": null,
+    "wordTypeHint": ""
+  },
+  "levels": [
+    1
+  ],
+  "num_levels": 1,
+  "structured": [
+    {
+      "level": 1,
+      "title": "Airport Cafe Waiter: First Words at Work",
+      "lessons": [
+        {
+          "lesson": 1,
+          "word_type": "noun",
+          "words": [
+            {
+              "word": "menu",
+              "ipa": "/ˈmɛnjuː/",
+              "chunk": "Here is the menu.",
+              "example": "Here is the menu for you.",
+              "level": "A1"
+            },
+            {
+              "word": "coffee",
+              "ipa": "/ˈkɒfi/",
+              "chunk": "a cup of coffee",
+              "example": "One cup of coffee, please.",
+              "level": "A1"
+            },
+            {
+              "word": "sandwich",
+              "ipa": "/ˈsænwɪdʒ/",
+              "chunk": "a fresh sandwich",
+              "example": "This sandwich is very fresh.",
+              "level": "A1"
+            },
+            {
+              "word": "table",
+              "ipa": "/ˈteɪbəl/",
+              "chunk": "a table for two",
+              "example": "Here is a table for two.",
+              "level": "A1"
+            },
+            {
+              "word": "receipt",
+              "ipa": "/rɪˈsiːt/",
+              "chunk": "your receipt",
+              "example": "Here is your receipt.",
+              "level": "A1"
+            },
+            {
+              "word": "tray",
+              "ipa": "/treɪ/",
+              "chunk": "on the tray",
+              "example": "Your coffee is on the tray.",
+              "level": "A1"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "Welcome to our cafe.",
+              "meaning": "A friendly greeting when a customer arrives.",
+              "example": "Welcome to our cafe. Please come in.",
+              "level": "A1"
+            },
+            {
+              "phrase": "Here is your menu.",
+              "meaning": "Offering the menu to a customer.",
+              "example": "Here is your menu. Take your time.",
+              "level": "A1"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "This is / These are",
+              "use": "Point to and name one or more items.",
+              "example": "This is your coffee. These are your sandwiches."
+            }
+          ]
+        },
+        {
+          "lesson": 2,
+          "word_type": "verb",
+          "words": [
+            {
+              "word": "greet",
+              "ipa": "/ɡriːt/",
+              "chunk": "greet the customer",
+              "example": "I greet the customer with a smile.",
+              "level": "A1"
+            },
+            {
+              "word": "take",
+              "ipa": "/teɪk/",
+              "chunk": "take the order",
+              "example": "Can I take your order?",
+              "level": "A1"
+            },
+            {
+              "word": "help",
+              "ipa": "/hɛlp/",
+              "chunk": "help the customer",
+              "example": "I help the customer find a table.",
+              "level": "A1"
+            },
+            {
+              "word": "repeat",
+              "ipa": "/rɪˈpiːt/",
+              "chunk": "repeat the order",
+              "example": "Let me repeat your order.",
+              "level": "A1"
+            },
+            {
+              "word": "thank",
+              "ipa": "/θæŋk/",
+              "chunk": "thank the customer",
+              "example": "I thank the customer at the end.",
+              "level": "A1"
+            },
+            {
+              "word": "smile",
+              "ipa": "/smaɪl/",
+              "chunk": "smile and say hello",
+              "example": "I smile and say hello.",
+              "level": "A1"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "How can I help you?",
+              "meaning": "Offering help to a customer.",
+              "example": "Good morning. How can I help you?",
+              "level": "A1"
+            },
+            {
+              "phrase": "Thank you, come again.",
+              "meaning": "A friendly goodbye at the end.",
+              "example": "Here is your receipt. Thank you, come again.",
+              "level": "A1"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "Can I ...?",
+              "use": "Ask politely to do something for the customer.",
+              "example": "Can I take your order? Can I help you?"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "created_at": "2026-07-02T12:00:03",
+  "generated_at": "2026-07-02T12:00:03",
+  "chat_sessions": [],
+  "active_session_id": null,
+  "history": [
+    {
+      "master_md": "# Pathway: Airport Cafe Waiter - First Words at Work\n\n## Overview\n- Levels: 1\n- CEFR band: A1 to A1+\n- Target students: Vietnamese adult beginners working (or hoping to work) as waiters in an international airport cafe\n- Main communication goal: Greet customers, name cafe items, take simple orders, and handle payment with short, confident phrases\n\n## Level 1 - Airport Cafe Waiter: First Words at Work\nAn absolute-beginner course built around a real airport cafe shift. Lesson 1 gives learners the concrete nouns they see all day (a noun lesson); lesson 2 gives them the core action verbs of serving a customer (a verb lesson). Grammar stays very light (about 20%): one small, high-use point per lesson, modelled through examples, not explained. Everything is chunk-based, spoken slowly, and tied to what a waiter actually does at the counter.\n\n| Lesson | Word Type | Topic | Words (6) | Phrases (2) | Grammar (1-2) |\n|---|---|---|---|---|---|\n| 1 | noun | Things in the cafe | menu, coffee, sandwich, table, receipt, tray | \"Welcome to our cafe.\" / \"Here is your menu.\" | This is / These are |\n| 2 | verb | Serving a customer | order, serve, bring, pay, wait, clean | \"What would you like?\" / \"Anything else?\" | Would you like ...? |",
+      "structured": [
+        {
+          "level": 1,
+          "title": "Airport Cafe Waiter: First Words at Work",
+          "lessons": [
+            {
+              "lesson": 1,
+              "word_type": "noun",
+              "words": [
+                {
+                  "word": "menu",
+                  "ipa": "/ˈmen.juː/",
+                  "chunk": "here is the menu",
+                  "example": "Here is the menu, sir.",
+                  "level": "A1"
+                },
+                {
+                  "word": "coffee",
+                  "ipa": "/ˈkɒf.i/",
+                  "chunk": "a cup of coffee",
+                  "example": "One cup of coffee, please.",
+                  "level": "A1"
+                },
+                {
+                  "word": "sandwich",
+                  "ipa": "/ˈsæn.wɪdʒ/",
+                  "chunk": "a chicken sandwich",
+                  "example": "This is a chicken sandwich.",
+                  "level": "A1"
+                },
+                {
+                  "word": "table",
+                  "ipa": "/ˈteɪ.bəl/",
+                  "chunk": "a table for two",
+                  "example": "Your table is over here.",
+                  "level": "A1"
+                },
+                {
+                  "word": "receipt",
+                  "ipa": "/rɪˈsiːt/",
+                  "chunk": "here is your receipt",
+                  "example": "Here is your receipt, thank you.",
+                  "level": "A1"
+                },
+                {
+                  "word": "tray",
+                  "ipa": "/treɪ/",
+                  "chunk": "on the tray",
+                  "example": "Your food is on the tray.",
+                  "level": "A1"
+                }
+              ],
+              "phrases": [
+                {
+                  "phrase": "Welcome to our cafe.",
+                  "meaning": "A friendly greeting to a customer arriving at the cafe.",
+                  "example": "Welcome to our cafe. Please sit here.",
+                  "level": "A1"
+                },
+                {
+                  "phrase": "Here is your menu.",
+                  "meaning": "You use this when you hand the menu to a customer.",
+                  "example": "Here is your menu. Take your time.",
+                  "level": "A1"
+                }
+              ],
+              "grammar": [
+                {
+                  "point": "This is / These are",
+                  "use": "Point to one item with 'This is' and to more than one item with 'These are'.",
+                  "example": "This is your coffee. These are your sandwiches."
+                }
+              ]
+            },
+            {
+              "lesson": 2,
+              "word_type": "verb",
+              "words": [
+                {
+                  "word": "order",
+                  "ipa": "/ˈɔː.dər/",
+                  "chunk": "order a drink",
+                  "example": "You can order a drink here.",
+                  "level": "A1"
+                },
+                {
+                  "word": "serve",
+                  "ipa": "/sɜːv/",
+                  "chunk": "serve the customer",
+                  "example": "I serve the customer with a smile.",
+                  "level": "A1"
+                },
+                {
+                  "word": "bring",
+                  "ipa": "/brɪŋ/",
+                  "chunk": "bring the food",
+                  "example": "I bring the food to your table.",
+                  "level": "A1"
+                },
+                {
+                  "word": "pay",
+                  "ipa": "/peɪ/",
+                  "chunk": "pay at the counter",
+                  "example": "You can pay at the counter.",
+                  "level": "A1"
+                },
+                {
+                  "word": "wait",
+                  "ipa": "/weɪt/",
+                  "chunk": "wait one minute",
+                  "example": "Please wait one minute.",
+                  "level": "A1"
+                },
+                {
+                  "word": "clean",
+                  "ipa": "/kliːn/",
+                  "chunk": "clean the table",
+                  "example": "I clean the table for you.",
+                  "level": "A1"
+                }
+              ],
+              "phrases": [
+                {
+                  "phrase": "What would you like?",
+                  "meaning": "A polite way to ask a customer what they want to order.",
+                  "example": "What would you like? A coffee or a tea?",
+                  "level": "A1"
+                },
+                {
+                  "phrase": "Anything else?",
+                  "meaning": "You ask this to check if the customer wants more.",
+                  "example": "One sandwich. Anything else?",
+                  "level": "A1"
+                }
+              ],
+              "grammar": [
+                {
+                  "point": "Would you like ...?",
+                  "use": "A polite offer or question when taking an order.",
+                  "example": "Would you like a coffee? Would you like to pay now?"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "redo_history": [],
+  "revised_at": "2026-07-02T12:04:25",
+  "reverted_at": "2026-07-03T12:16:31",
+  "redo_at": "2026-07-03T12:16:32"
+}

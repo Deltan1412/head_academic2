@@ -1,0 +1,172 @@
+{
+  "pathway_id": 4,
+  "tweaks": {
+    "prompt": "make for me a course for a pharmacist at a pharmacy\ncompletely new to English",
+    "courseTitle": "pharmacist",
+    "classType": "1 - 1",
+    "lessonLength": "45",
+    "studentJob": "",
+    "grammarFocus": "20%",
+    "communicationFocus": true,
+    "topic": "",
+    "levels": [
+      1
+    ],
+    "numLevels": null,
+    "wordTypeHint": ""
+  },
+  "levels": [
+    1
+  ],
+  "num_levels": 1,
+  "structured": [
+    {
+      "level": 1,
+      "title": "First Words at the Pharmacy",
+      "lessons": [
+        {
+          "lesson": 1,
+          "word_type": "noun",
+          "words": [
+            {
+              "word": "medicine",
+              "ipa": "/ˈmed.ɪ.sən/",
+              "chunk": "take your medicine",
+              "example": "This medicine is for you.",
+              "level": "A1"
+            },
+            {
+              "word": "pharmacy",
+              "ipa": "/ˈfɑːr.mə.si/",
+              "chunk": "at the pharmacy",
+              "example": "I work at a pharmacy.",
+              "level": "A1"
+            },
+            {
+              "word": "pill",
+              "ipa": "/pɪl/",
+              "chunk": "a small pill",
+              "example": "Take one pill now.",
+              "level": "A1"
+            },
+            {
+              "word": "prescription",
+              "ipa": "/prɪˈskrɪp.ʃən/",
+              "chunk": "your prescription",
+              "example": "Here is your prescription.",
+              "level": "A1"
+            },
+            {
+              "word": "customer",
+              "ipa": "/ˈkʌs.tə.mər/",
+              "chunk": "a new customer",
+              "example": "The customer needs help.",
+              "level": "A1"
+            },
+            {
+              "word": "pain",
+              "ipa": "/peɪn/",
+              "chunk": "back pain",
+              "example": "This is good for pain.",
+              "level": "A1"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "How can I help you?",
+              "meaning": "A polite way to greet a customer and offer help.",
+              "example": "Hello, how can I help you?",
+              "level": "A1"
+            },
+            {
+              "phrase": "Here you are.",
+              "meaning": "What you say when you give something to someone.",
+              "example": "Here you are, your medicine.",
+              "level": "A1"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "This is a / These are",
+              "use": "Point at one or more pharmacy items and name them.",
+              "example": "This is a pill. These are your pills."
+            }
+          ]
+        },
+        {
+          "lesson": 2,
+          "word_type": "verb",
+          "words": [
+            {
+              "word": "help",
+              "ipa": "/help/",
+              "chunk": "help a customer",
+              "example": "I can help you.",
+              "level": "A1"
+            },
+            {
+              "word": "take",
+              "ipa": "/teɪk/",
+              "chunk": "take one pill",
+              "example": "You take one pill a day.",
+              "level": "A1"
+            },
+            {
+              "word": "feel",
+              "ipa": "/fiːl/",
+              "chunk": "feel sick",
+              "example": "Do you feel pain?",
+              "level": "A1"
+            },
+            {
+              "word": "need",
+              "ipa": "/niːd/",
+              "chunk": "need medicine",
+              "example": "You need this medicine.",
+              "level": "A1"
+            },
+            {
+              "word": "pay",
+              "ipa": "/peɪ/",
+              "chunk": "pay here",
+              "example": "You pay at the counter.",
+              "level": "A1"
+            },
+            {
+              "word": "wait",
+              "ipa": "/weɪt/",
+              "chunk": "wait a moment",
+              "example": "Please wait here.",
+              "level": "A1"
+            }
+          ],
+          "phrases": [
+            {
+              "phrase": "Take one pill a day.",
+              "meaning": "Simple instructions for how to use the medicine.",
+              "example": "Take one pill a day after food.",
+              "level": "A1"
+            },
+            {
+              "phrase": "Please wait a moment.",
+              "meaning": "A polite way to ask a customer to wait a short time.",
+              "example": "Please wait a moment, I get your medicine.",
+              "level": "A1"
+            }
+          ],
+          "grammar": [
+            {
+              "point": "Simple present with 'you' for instructions",
+              "use": "Give a customer simple directions using you + verb.",
+              "example": "You take one pill. You pay here."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "created_at": "2026-07-09T03:03:04",
+  "generated_at": "2026-07-09T03:03:04",
+  "chat_sessions": [],
+  "active_session_id": null
+}

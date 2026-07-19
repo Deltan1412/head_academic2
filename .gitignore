@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.log
+
+# # Vault runtime state — chat sessions are local and private.
+# vault/.sessions/
+
+# # Generated course output is kept locally, not committed.
+# vault/courses/
