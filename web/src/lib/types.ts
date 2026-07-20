@@ -16,8 +16,17 @@ export interface SessionSummary {
   id: string;
   title: string;
   courseSlug: string | null;
+  activeTemplate: string | null; // slug of the active output profile, if any
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TemplateSummary {
+  slug: string;
+  name: string;
+}
+export interface Template extends TemplateSummary {
+  body: string;
 }
 
 export interface Session extends SessionSummary {
@@ -25,13 +34,21 @@ export interface Session extends SessionSummary {
 }
 
 export interface LessonPlan {
-  index: number;
+  index: number; // unique within the course
   wordType: WordType;
   title: string;
   objective: string;
   status: LessonStatus;
   deckStatus: DeckStatus;
   gammaUrl: string | null;
+}
+
+export interface LevelPlan {
+  index: number;
+  label: string;
+  band: string;
+  objective: string;
+  lessons: LessonPlan[];
 }
 
 export interface ModelInfo {
@@ -48,13 +65,15 @@ export interface ModelSettings {
 export interface CoursePlan {
   slug: string;
   title: string;
-  level: string;
-  band: string;
   status: CourseStatus;
-  lessons: LessonPlan[];
+  template: string | null; // slug of the output profile it was created with (provenance)
+  levels: LevelPlan[];
   createdAt: string;
   updatedAt: string;
 }
+
+// Lessons live nested under levels; flatten when you need the whole set.
+export const allLessons = (course: CoursePlan): LessonPlan[] => course.levels.flatMap((lv) => lv.lessons);
 
 // SSE events, matching server/src/stream/bus.ts.
 export type StreamEvent =

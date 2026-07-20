@@ -4,7 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import type { CoursePlan, Message, Session, SessionSummary } from '../types.js';
+import { slugify } from './templates.js';
+import type { CoursePlan, LessonPlan, LevelPlan, Message, Session, SessionSummary } from '../types.js';
 
 const SESSIONS_DIR = path.join(config.vaultDir, '.sessions');
 const COURSES_DIR = path.join(config.vaultDir, 'courses');
@@ -49,6 +50,7 @@ export async function createSession(title?: string): Promise<Session> {
     id: id(),
     title: title?.trim() || 'New chat',
     courseSlug: null,
+    activeTemplate: null,
     createdAt: t,
     updatedAt: t,
     messages: [],
@@ -107,6 +109,15 @@ export async function renameSession(sessionId: string, title: string): Promise<S
   return session;
 }
 
+export async function setActiveTemplate(sessionId: string, slug: string | null): Promise<Session | null> {
+  const session = await getSession(sessionId);
+  if (!session) return null;
+  session.activeTemplate = slug;
+  session.updatedAt = now();
+  await writeJson(sessionFile(sessionId), session);
+  return session;
+}
+
 export async function linkCourse(sessionId: string, courseSlug: string): Promise<void> {
   const session = await getSession(sessionId);
   if (!session) return;
@@ -125,8 +136,43 @@ function planFile(slug: string): string {
   return path.join(courseDir(slug), 'plan.json');
 }
 
+// Migrate an old flat plan (top-level level/band + lessons[]) into the nested
+// pathway -> level -> lesson shape, so courses written before the refactor still load.
+function normalizePlan(raw: any): CoursePlan {
+  if (raw && !raw.levels && Array.isArray(raw.lessons)) {
+    raw.levels = [
+      { index: 1, label: raw.level ?? 'Level 1', band: raw.band ?? '', objective: '', lessons: raw.lessons },
+    ];
+  }
+  delete raw.lessons;
+  delete raw.level;
+  delete raw.band;
+  raw.levels ??= [];
+  raw.template ??= null;
+  return raw as CoursePlan;
+}
+
 export async function getPlan(slug: string): Promise<CoursePlan | null> {
-  return readJson<CoursePlan>(planFile(slug));
+  const raw = await readJson<any>(planFile(slug));
+  return raw ? normalizePlan(raw) : null;
+}
+
+// ---- Plan helpers (lessons live nested under levels) --------------------
+
+export function allLessons(plan: CoursePlan): LessonPlan[] {
+  return plan.levels.flatMap((lv) => lv.lessons);
+}
+
+export function findLesson(plan: CoursePlan, index: number): LessonPlan | undefined {
+  return allLessons(plan).find((l) => l.index === index);
+}
+
+function nextLessonIndex(plan: CoursePlan): number {
+  return allLessons(plan).reduce((m, l) => Math.max(m, l.index), 0) + 1;
+}
+
+function nextLevelIndex(plan: CoursePlan): number {
+  return plan.levels.reduce((m, lv) => Math.max(m, lv.index), 0) + 1;
 }
 
 export async function savePlan(plan: CoursePlan): Promise<void> {
@@ -154,6 +200,135 @@ export async function readCourseFile(slug: string, name: string): Promise<string
     if (err?.code === 'ENOENT') return null;
     throw err;
   }
+}
+
+export async function writeCourseFile(slug: string, name: string, content: string): Promise<void> {
+  await fs.mkdir(courseDir(slug), { recursive: true });
+  await fs.writeFile(path.join(courseDir(slug), name), content, 'utf8');
+}
+
+async function deleteLessonFile(slug: string, index: number): Promise<void> {
+  await fs.rm(path.join(courseDir(slug), `lesson-${index}.md`), { force: true });
+}
+
+// ---- Course / level / lesson CRUD (management API) ----------------------
+
+export async function courseExists(slug: string): Promise<boolean> {
+  return (await getPlan(slug)) !== null;
+}
+
+export async function createCourse(title: string): Promise<CoursePlan> {
+  const clean = title.trim();
+  const slug = slugify(clean);
+  if (!slug) throw new Error('title must contain letters or numbers');
+  if (await courseExists(slug)) throw new Error(`a course "${slug}" already exists`);
+  const t = now();
+  const plan: CoursePlan = { slug, title: clean, status: 'draft', template: null, levels: [], createdAt: t, updatedAt: t };
+  await savePlan(plan);
+  return plan;
+}
+
+export async function updateCourse(slug: string, patch: { title?: string }): Promise<CoursePlan | null> {
+  const plan = await getPlan(slug);
+  if (!plan) return null;
+  if (patch.title?.trim()) plan.title = patch.title.trim();
+  await savePlan(plan);
+  return plan;
+}
+
+export async function deleteCourse(slug: string): Promise<void> {
+  await fs.rm(courseDir(slug), { recursive: true, force: true });
+}
+
+export async function addLevel(
+  slug: string,
+  data: { label: string; band?: string; objective?: string },
+): Promise<CoursePlan | null> {
+  const plan = await getPlan(slug);
+  if (!plan) return null;
+  const level: LevelPlan = {
+    index: nextLevelIndex(plan),
+    label: data.label.trim() || `Level ${nextLevelIndex(plan)}`,
+    band: data.band?.trim() ?? '',
+    objective: data.objective?.trim() ?? '',
+    lessons: [],
+  };
+  plan.levels.push(level);
+  await savePlan(plan);
+  return plan;
+}
+
+export async function updateLevel(
+  slug: string,
+  levelIndex: number,
+  patch: { label?: string; band?: string; objective?: string },
+): Promise<CoursePlan | null> {
+  const plan = await getPlan(slug);
+  if (!plan) return null;
+  const level = plan.levels.find((lv) => lv.index === levelIndex);
+  if (!level) return null;
+  if (patch.label !== undefined) level.label = patch.label;
+  if (patch.band !== undefined) level.band = patch.band;
+  if (patch.objective !== undefined) level.objective = patch.objective;
+  await savePlan(plan);
+  return plan;
+}
+
+export async function deleteLevel(slug: string, levelIndex: number): Promise<CoursePlan | null> {
+  const plan = await getPlan(slug);
+  if (!plan) return null;
+  const level = plan.levels.find((lv) => lv.index === levelIndex);
+  if (level) await Promise.all(level.lessons.map((l) => deleteLessonFile(slug, l.index)));
+  plan.levels = plan.levels.filter((lv) => lv.index !== levelIndex);
+  await savePlan(plan);
+  return plan;
+}
+
+export async function addLesson(
+  slug: string,
+  levelIndex: number,
+  data: { wordType: LessonPlan['wordType']; title: string; objective?: string },
+): Promise<CoursePlan | null> {
+  const plan = await getPlan(slug);
+  if (!plan) return null;
+  const level = plan.levels.find((lv) => lv.index === levelIndex);
+  if (!level) return null;
+  level.lessons.push({
+    index: nextLessonIndex(plan),
+    wordType: data.wordType,
+    title: data.title.trim(),
+    objective: data.objective?.trim() ?? '',
+    status: 'pending',
+    deckStatus: 'pending',
+    gammaUrl: null,
+  });
+  await savePlan(plan);
+  return plan;
+}
+
+export async function updateLesson(
+  slug: string,
+  index: number,
+  patch: { wordType?: LessonPlan['wordType']; title?: string; objective?: string },
+): Promise<CoursePlan | null> {
+  const plan = await getPlan(slug);
+  if (!plan) return null;
+  const lesson = findLesson(plan, index);
+  if (!lesson) return null;
+  if (patch.wordType !== undefined) lesson.wordType = patch.wordType;
+  if (patch.title !== undefined) lesson.title = patch.title;
+  if (patch.objective !== undefined) lesson.objective = patch.objective;
+  await savePlan(plan);
+  return plan;
+}
+
+export async function deleteLesson(slug: string, index: number): Promise<CoursePlan | null> {
+  const plan = await getPlan(slug);
+  if (!plan) return null;
+  for (const level of plan.levels) level.lessons = level.lessons.filter((l) => l.index !== index);
+  await deleteLessonFile(slug, index);
+  await savePlan(plan);
+  return plan;
 }
 
 export { now, id };

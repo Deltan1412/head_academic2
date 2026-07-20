@@ -6,6 +6,7 @@ import { sessionsRouter } from './routes/sessions.js';
 import { coursesRouter } from './routes/courses.js';
 import { streamRouter } from './routes/stream.js';
 import { settingsRouter } from './routes/settings.js';
+import { templatesRouter } from './routes/templates.js';
 import { gammaConfigured } from './gamma/client.js';
 import { log, logFile } from './log.js';
 
@@ -29,6 +30,7 @@ app.get('/api/health', (_req, res) =>
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/sessions', streamRouter); // GET /api/sessions/:id/stream
 app.use('/api/courses', coursesRouter);
+app.use('/api/templates', templatesRouter);
 app.use('/api', settingsRouter); // GET /api/models, GET+PUT /api/settings/model
 
 app.listen(config.port, () => {

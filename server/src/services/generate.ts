@@ -2,7 +2,8 @@
 // keeps chatting. Each lesson: write the markdown, then push it to Gamma. Failures are
 // per-lesson — one bad lesson never kills the course. State lives in plan.json.
 import { runLessonWriter } from '../agent/runner.js';
-import { getPlan, savePlan, readCourseFile } from '../vault/store.js';
+import { allLessons, getPlan, getSession, savePlan, readCourseFile } from '../vault/store.js';
+import { renderTemplate } from '../vault/templates.js';
 import { createDeck, gammaConfigured } from '../gamma/client.js';
 import { bus } from '../stream/bus.js';
 import type { CoursePlan, LessonPlan } from '../types.js';
@@ -30,12 +31,17 @@ export async function approveAndGenerate(sessionId: string, slug: string): Promi
   plan.status = 'generating';
   await savePlan(plan);
 
-  const total = plan.lessons.length;
+  // Same output profile the chat used, so generated lessons match the proposed course.
+  const session = await getSession(sessionId);
+  const profile = session?.activeTemplate ? await renderTemplate(session.activeTemplate) : undefined;
+
+  const lessons = allLessons(plan);
+  const total = lessons.length;
   let done = 0;
 
-  await mapPool(plan.lessons, config.lessonConcurrency, async (lesson) => {
+  await mapPool(lessons, config.lessonConcurrency, async (lesson) => {
     try {
-      await generateOneLesson(sessionId, plan, lesson, () => done, () => (done += 1), total);
+      await generateOneLesson(sessionId, plan, lesson, () => done, () => (done += 1), total, profile);
     } catch (err: any) {
       lesson.status = 'failed';
       await savePlan(plan);
@@ -47,7 +53,7 @@ export async function approveAndGenerate(sessionId: string, slug: string): Promi
     }
   });
 
-  const anyDone = plan.lessons.some((l) => l.status === 'done');
+  const anyDone = lessons.some((l) => l.status === 'done');
   plan.status = anyDone ? 'done' : 'failed';
   await savePlan(plan);
   bus.publish(sessionId, { type: 'done', courseSlug: slug });
@@ -60,12 +66,13 @@ async function generateOneLesson(
   _readDone: () => number,
   markDone: () => void,
   total: number,
+  profile: string | undefined,
 ): Promise<void> {
   lesson.status = 'generating';
   await savePlan(plan);
 
   // 1. Write the lesson markdown into the vault.
-  await runLessonWriter({ plan, lessonIndex: lesson.index });
+  await runLessonWriter({ plan, lessonIndex: lesson.index, profile });
 
   // 2. Push it to Gamma (or skip cleanly if unconfigured / empty).
   const markdown = await readCourseFile(plan.slug, `lesson-${lesson.index}.md`);

@@ -1,7 +1,8 @@
 // The chat engine for one session: loads history, opens the SSE stream, folds every
 // event into state, and exposes send/approve. All logic lives here — components just render.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CoursePlan, Message, StreamEvent } from '../lib/types';
+import type { CoursePlan, LessonPlan, Message, StreamEvent } from '../lib/types';
+import { allLessons } from '../lib/types';
 import { subscribeToSession } from '../lib/sse';
 import * as sessionsApi from '../api/sessions';
 import * as coursesApi from '../api/courses';
@@ -76,10 +77,19 @@ export function useChat(sessionId: string | null) {
     const course = courseRef.current;
     if (!sessionId || !course) return;
     await coursesApi.approveCourse(course.slug, sessionId);
-    patch({ course: { ...course, status: 'generating' }, progress: { done: 0, total: course.lessons.length } });
+    patch({ course: { ...course, status: 'generating' }, progress: { done: 0, total: allLessons(course).length } });
   }, [sessionId, patch]);
 
   return { ...state, send, approve };
+}
+
+// Replace one lesson (matched by its course-unique index) wherever it sits under a level.
+function replaceLesson(course: CoursePlan, index: number, next: (l: LessonPlan) => LessonPlan): CoursePlan {
+  const levels = course.levels.map((lv) => ({
+    ...lv,
+    lessons: lv.lessons.map((l) => (l.index === index ? next(l) : l)),
+  }));
+  return { ...course, levels };
 }
 
 // Pure reducer: (state, event) -> state. No side effects, easy to reason about.
@@ -109,15 +119,13 @@ function reduce(s: ChatState, e: StreamEvent): ChatState {
       return s; // the proposal already carries the course; the gate just flags readiness
     case 'progress': {
       if (!s.course) return { ...s, progress: { done: e.done, total: e.total } };
-      const lessons = s.course.lessons.map((l) => (l.index === e.lesson.index ? e.lesson : l));
-      return { ...s, course: { ...s.course, lessons }, progress: { done: e.done, total: e.total } };
+      const course = replaceLesson(s.course, e.lesson.index, () => e.lesson);
+      return { ...s, course, progress: { done: e.done, total: e.total } };
     }
     case 'deck': {
       if (!s.course) return s;
-      const lessons = s.course.lessons.map((l) =>
-        l.index === e.index ? { ...l, gammaUrl: e.gammaUrl } : l,
-      );
-      return { ...s, course: { ...s.course, lessons } };
+      const course = replaceLesson(s.course, e.index, (l) => ({ ...l, gammaUrl: e.gammaUrl }));
+      return { ...s, course };
     }
     case 'done':
       return {

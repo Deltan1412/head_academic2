@@ -2,6 +2,7 @@
 // Fire-and-forget from the route; all output reaches the client over the SSE bus.
 import { runChatTurn } from '../agent/runner.js';
 import { appendMessage, getSession, linkCourse, savePlan } from '../vault/store.js';
+import { renderTemplate } from '../vault/templates.js';
 import { bus } from '../stream/bus.js';
 import { log } from '../log.js';
 
@@ -16,9 +17,11 @@ export async function handleUserMessage(sessionId: string, content: string): Pro
   log('chat', { sessionId, role: 'user', content });
 
   try {
+    const profile = session.activeTemplate ? await renderTemplate(session.activeTemplate) : undefined;
     const { text, proposed } = await runChatTurn({
       history: session.messages, // history BEFORE this turn
       userMessage: content,
+      profile,
       onToken: (t) => bus.publish(sessionId, { type: 'token', text: t }),
     });
 
@@ -28,11 +31,13 @@ export async function handleUserMessage(sessionId: string, content: string): Pro
     log('chat', { sessionId, role: 'assistant', content: reply });
 
     if (proposed) {
+      proposed.template = session.activeTemplate ?? null; // record the profile it was made with
       await savePlan(proposed);
       await linkCourse(sessionId, proposed.slug);
       bus.publish(sessionId, { type: 'proposal', course: proposed });
       bus.publish(sessionId, { type: 'gate', courseSlug: proposed.slug });
-      log('proposal', { sessionId, slug: proposed.slug, title: proposed.title, lessons: proposed.lessons.length });
+      const lessonCount = proposed.levels.reduce((n, lv) => n + lv.lessons.length, 0);
+      log('proposal', { sessionId, slug: proposed.slug, title: proposed.title, lessons: lessonCount });
     }
   } catch (err: any) {
     log('chat_error', { sessionId, message: err?.message ?? String(err) });

@@ -3,8 +3,9 @@ dist/
 .env
 *.log
 
-# # Vault runtime state — chat sessions are local and private.
-# vault/.sessions/
+# Vault runtime state — chat sessions are local and private.
+vault/.sessions/
+vault/.logs/
 
-# # Generated course output is kept locally, not committed.
-# vault/courses/
+# Generated course output is kept locally, not committed.
+vault/courses/

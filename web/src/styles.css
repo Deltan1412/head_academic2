@@ -34,7 +34,7 @@ body {
 
 .app {
   display: grid;
-  grid-template-columns: 240px 1fr 380px;
+  grid-template-columns: 240px 1fr;
   height: 100vh;
   overflow: hidden;
 }
@@ -42,8 +42,7 @@ body {
 /* Grid/flex items need min-height:0 so their inner overflow-y can take over
    instead of stretching the page past the viewport. */
 .sessions,
-.chat,
-.panel {
+.chat {
   min-height: 0;
 }
 
@@ -354,7 +353,8 @@ body {
 /* ---- Composer ---- */
 .composer {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   padding: 16px 18%;
   border-top: 1px solid var(--line);
   background: var(--cream);
@@ -364,6 +364,134 @@ body {
     padding: 16px 8%;
   }
 }
+.composer__row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+/* active-profile chip */
+.composer__chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 10px;
+  background: var(--rose-soft);
+  border: 1px solid var(--rose-line);
+  color: var(--rose);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.composer__chip-x {
+  border: none;
+  background: transparent;
+  color: var(--rose);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+/* + button + popover menu */
+.composer__plus-wrap {
+  position: relative;
+}
+.composer__plus {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.composer__plus:hover {
+  color: var(--rose);
+  border-color: var(--rose-line);
+}
+.composer__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+.composer__menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 11;
+  width: 260px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(44, 38, 34, 0.14);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.composer__menu--form {
+  width: 320px;
+  gap: 8px;
+  padding: 10px;
+}
+.composer__menu-head {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 6px 8px 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.composer__menu-item {
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+}
+.composer__menu-item:hover {
+  background: var(--cream-2);
+}
+.composer__menu-item.is-active {
+  background: var(--rose-soft);
+  color: var(--rose);
+  font-weight: 600;
+}
+.composer__menu-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
+}
+.composer__field {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  background: var(--cream);
+}
+.composer__field--area {
+  resize: vertical;
+}
+.composer__field:focus {
+  outline: 2px solid var(--rose-line);
+}
+.composer__menu-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
 .composer__input {
   flex: 1;
   resize: none;
@@ -371,11 +499,33 @@ body {
   border-radius: 12px;
   padding: 11px 14px;
   font: inherit;
+  line-height: 1.5; /* fixed so the 5-line cap math (in Composer.tsx) is exact */
   background: var(--card);
-  max-height: 160px;
+  overflow-y: hidden; /* JS flips to auto once it hits the 5-line cap */
 }
 .composer__input:focus {
   outline: 2px solid var(--rose-line);
+}
+/* Expand-to-overlay button, same footprint as the + button */
+.composer__expand {
+  align-self: flex-end;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.composer__expand:hover {
+  color: var(--rose);
+  border-color: var(--rose-line);
+}
+/* left-align the keyboard hint in the expanded editor's action row */
+.modal__actions .muted {
+  margin-right: auto;
 }
 
 /* ---- Buttons ---- */
@@ -405,27 +555,22 @@ body {
   margin: 14px 0;
 }
 
-/* ---- Course panel ---- */
-.panel {
+/* ---- Course card (inline in the chat flow) ---- */
+.course-card {
+  align-self: stretch;
   background: #f7f0e6;
-  border-left: 1px solid var(--line);
-  padding: 20px;
-  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-top: 4px;
 }
-.panel--empty {
-  color: var(--muted);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-}
-.panel__head {
+.course-card__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
 }
-.panel__head h2 {
+.course-card__head h2 {
   margin: 0;
   font-size: 18px;
   letter-spacing: -0.01em;
@@ -586,4 +731,211 @@ body {
   padding: 8px 11px;
   border-radius: 9px;
   font-size: 12px;
+}
+
+/* ---- Level grouping in the course panel ---- */
+.level {
+  margin-top: 6px;
+}
+.level__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.level__label {
+  font-weight: 700;
+  font-size: 13px;
+}
+.badge--draft {
+  background: var(--cream-2);
+  color: var(--muted);
+}
+
+/* ---- Course manager (full-screen overlay) ---- */
+.manage-btn {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.manager {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+}
+.manager__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.manager__head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.manager__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 0;
+}
+.manager__list {
+  border-right: 1px solid var(--line);
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.manager__new {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.manager__new .composer__field {
+  flex: 1;
+  min-width: 0;
+}
+.manager__course {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.manager__course:hover {
+  border-color: var(--rose-line);
+}
+.manager__course.is-active {
+  border-color: var(--rose);
+  background: var(--rose-soft);
+}
+.manager__course-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.manager__detail {
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+.manager__row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.manager__title {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 700;
+}
+.manager__level {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  background: var(--card);
+}
+.manager__level-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.manager__level-head .composer__field {
+  flex: 1;
+}
+.manager__band {
+  max-width: 140px;
+}
+.manager__lessons {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.manager__lesson {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.manager__lesson-idx {
+  color: var(--muted);
+  font-size: 12px;
+  width: 28px;
+}
+.manager__lesson .composer__field {
+  flex: 1;
+  min-width: 0;
+}
+.manager__wordtype {
+  max-width: 110px;
+}
+
+/* ---- Modal (lesson markdown editor) ---- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(44, 38, 34, 0.4);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.modal__box {
+  background: var(--card);
+  border-radius: 14px;
+  width: min(820px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+}
+.modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.modal__head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.modal__area {
+  flex: 1;
+  min-height: 360px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  background: var(--cream);
+}
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.manager__provenance {
+  margin: -8px 0 16px;
+}
+
+.manager__gamma {
+  white-space: nowrap;
 }

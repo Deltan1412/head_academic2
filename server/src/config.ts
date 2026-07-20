@@ -21,6 +21,8 @@ export const config = {
   vaultDir: resolveFromServer(process.env.VAULT_DIR ?? '../vault'),
   guidancePath: resolveFromServer(process.env.GUIDANCE_PATH ?? '../head_academic_v3.md'),
   gammaApiKey: process.env.GAMMA_API_KEY?.trim() || null,
+  // Test mode: log the payload and return a fake deck URL instead of spending a Gamma credit.
+  gammaDryRun: process.env.GAMMA_DRY_RUN === '1',
   // Gamma slide count, capped at 30 (the plan's per-request ceiling).
   gammaNumCards: Math.min(30, Math.max(1, Number(process.env.GAMMA_NUM_CARDS ?? 30))),
   model: process.env.MODEL?.trim() || undefined,

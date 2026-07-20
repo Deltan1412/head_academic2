@@ -5,7 +5,10 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { listVaultDir, readVaultFile, writeVaultFile, VaultScopeError } from '../vault/files.js';
-import type { CoursePlan, LessonPlan, WordType } from '../types.js';
+import { saveTemplate } from '../vault/templates.js';
+import { createDeck } from '../gamma/client.js';
+import { config } from '../config.js';
+import type { CoursePlan, LessonPlan, LevelPlan, WordType } from '../types.js';
 
 const SERVER_NAME = 'head_academic';
 
@@ -62,6 +65,37 @@ export function buildToolServer(ctx: ToolContext) {
         }),
       ),
       tool(
+        'save_template',
+        'Save a reusable output profile (template) the teacher can select later to steer a new course. ' +
+          'Bundle whatever she wants applied: lesson structure, level/CEFR, extra requirements, slide-design ' +
+          'style. Body is freeform markdown; use short labelled sections. Re-saving the same name edits it.',
+        {
+          name: z.string().describe('short human name, e.g. "Survival 4-day"'),
+          body: z.string().describe('freeform markdown: the profile content, no frontmatter'),
+        },
+        safe(async ({ name, body }) => {
+          const t = await saveTemplate(name, body);
+          return `Saved template "${t.name}" (${t.slug}). She can select it from the + menu to apply it.`;
+        }),
+      ),
+      tool(
+        'push_to_gamma',
+        'Turn slide markdown into a Gamma deck and get back a shareable link. Use when she asks to ' +
+          '"generate" or "connect to Gamma" for some content. Pass the exact markdown to push as `content`. ' +
+          'If Gamma is not configured it returns a clear notice (nothing is lost).',
+        {
+          title: z.string().describe('deck title'),
+          content: z.string().describe('the slide markdown to turn into a deck'),
+          numCards: z.number().int().positive().optional().describe('slide count; defaults to the server setting'),
+        },
+        safe(async ({ title, content, numCards }) => {
+          const result = await createDeck({ inputText: content, title, numCards: numCards ?? config.gammaNumCards });
+          if (result.ok && result.gammaUrl) return `Deck created: ${result.gammaUrl}`;
+          return `Gamma push did not complete (${result.error ?? 'unknown error'}). ` +
+            'Tell her and offer the markdown as a fallback.';
+        }),
+      ),
+      tool(
         'propose_course',
         'Finalize a course idea for the teacher to approve. Call this ONLY after she has ' +
           'confirmed the idea and you have written courses/<slug>/course.md. Do NOT write the ' +
@@ -92,13 +126,15 @@ export function buildToolServer(ctx: ToolContext) {
             deckStatus: 'pending',
             gammaUrl: null,
           }));
+          // The chat proposal makes a single-level course; she can split it into more
+          // levels later from the management view.
+          const level: LevelPlan = { index: 1, label: args.level, band: args.band, objective: '', lessons };
           const plan: CoursePlan = {
             slug: args.slug,
             title: args.title,
-            level: args.level,
-            band: args.band,
             status: 'awaiting_approval',
-            lessons,
+            template: null, // stamped with the session's active profile in chat.ts
+            levels: [level],
             createdAt: nowIso,
             updatedAt: nowIso,
           };
@@ -116,6 +152,8 @@ export function buildToolServer(ctx: ToolContext) {
     `mcp__${SERVER_NAME}__read_file`,
     `mcp__${SERVER_NAME}__write_file`,
     `mcp__${SERVER_NAME}__list_dir`,
+    `mcp__${SERVER_NAME}__save_template`,
+    `mcp__${SERVER_NAME}__push_to_gamma`,
     `mcp__${SERVER_NAME}__propose_course`,
   ];
 

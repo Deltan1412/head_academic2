@@ -4,11 +4,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session, SessionSummary } from '../lib/types';
 import * as sessionsApi from '../api/sessions';
+import * as templatesApi from '../api/templates';
 
 const toSummary = (s: Session): SessionSummary => ({
   id: s.id,
   title: s.title,
   courseSlug: s.courseSlug,
+  activeTemplate: s.activeTemplate,
   createdAt: s.createdAt,
   updatedAt: s.updatedAt,
 });
@@ -66,5 +68,17 @@ export function useSessions() {
     [refresh],
   );
 
-  return { sessions, currentId, setCurrentId, refresh, create, remove, rename };
+  const setTemplate = useCallback(
+    async (id: string, slug: string | null) => {
+      setSessions((list) => list.map((s) => (s.id === id ? { ...s, activeTemplate: slug } : s))); // instant
+      try {
+        await templatesApi.setSessionTemplate(id, slug);
+      } catch {
+        await refresh();
+      }
+    },
+    [refresh],
+  );
+
+  return { sessions, currentId, setCurrentId, refresh, create, remove, rename, setTemplate };
 }

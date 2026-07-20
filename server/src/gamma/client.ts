@@ -25,6 +25,16 @@ export async function createDeck(opts: {
   title: string;
   numCards?: number;
 }): Promise<GammaResult> {
+  if (config.gammaDryRun) {
+    // Exercise the whole path without spending a credit: log what WOULD be sent.
+    log('gamma-dry-run', {
+      title: opts.title,
+      numCards: opts.numCards,
+      chars: opts.inputText.length,
+      preview: opts.inputText.slice(0, 200),
+    });
+    return { ok: true, gammaUrl: 'https://gamma.app/docs/DRY-RUN-no-credit-spent', error: null };
+  }
   if (!config.gammaApiKey) {
     return { ok: false, gammaUrl: null, error: 'Gamma API key not configured' };
   }

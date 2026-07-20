@@ -1,6 +1,13 @@
 // Session + message endpoints. HTTP wiring only — logic lives in the store and chat service.
 import { Router } from 'express';
-import { createSession, deleteSession, getSession, listSessions, renameSession } from '../vault/store.js';
+import {
+  createSession,
+  deleteSession,
+  getSession,
+  listSessions,
+  renameSession,
+  setActiveTemplate,
+} from '../vault/store.js';
 import { handleUserMessage } from '../services/chat.js';
 
 export const sessionsRouter = Router();
@@ -25,6 +32,17 @@ sessionsRouter.patch('/:id', async (req, res) => {
     return res.status(400).json({ message: 'title is required' });
   }
   const session = await renameSession(req.params.id, title);
+  if (!session) return res.status(404).json({ message: 'session not found' });
+  res.json(session);
+});
+
+// Set (or clear, with slug: null) the active output profile for this chat.
+sessionsRouter.put('/:id/template', async (req, res) => {
+  const slug = req.body?.slug;
+  if (slug !== null && typeof slug !== 'string') {
+    return res.status(400).json({ message: 'slug must be a string or null' });
+  }
+  const session = await setActiveTemplate(req.params.id, slug || null);
   if (!session) return res.status(404).json({ message: 'session not found' });
   res.json(session);
 });

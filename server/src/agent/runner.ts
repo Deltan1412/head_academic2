@@ -97,9 +97,10 @@ async function runQuery(opts: RunOptions): Promise<string> {
 export async function runChatTurn(args: {
   history: Message[];
   userMessage: string;
+  profile?: string; // active output-profile template for this session, if any
   onToken: (text: string) => void;
 }): Promise<{ text: string; proposed: CoursePlan | null }> {
-  const systemPrompt = await buildSystemPrompt();
+  const systemPrompt = await buildSystemPrompt(args.profile);
   const transcript = renderTranscript(args.history);
   const prompt = transcript
     ? `Conversation so far:\n${transcript}\n\nTeacher: ${args.userMessage}`
@@ -124,14 +125,17 @@ export async function runChatTurn(args: {
 export async function runLessonWriter(args: {
   plan: CoursePlan;
   lessonIndex: number;
+  profile?: string; // active output-profile template for this session, if any
 }): Promise<void> {
-  const systemPrompt = await buildSystemPrompt();
-  const lesson = args.plan.lessons.find((l) => l.index === args.lessonIndex);
+  const systemPrompt = await buildSystemPrompt(args.profile);
+  const level = args.plan.levels.find((lv) => lv.lessons.some((l) => l.index === args.lessonIndex));
+  const lesson = level?.lessons.find((l) => l.index === args.lessonIndex);
   if (!lesson) throw new Error(`lesson ${args.lessonIndex} not in plan`);
 
   const prompt =
     `Write lesson ${lesson.index} of the course at courses/${args.plan.slug}/.\n` +
     `First read courses/${args.plan.slug}/course.md for the full plan and vocabulary.\n` +
+    `It belongs to ${level?.label ?? 'the course'}${level?.band ? ` (${level.band})` : ''}.\n` +
     `This is a ${lesson.wordType} day titled "${lesson.title}".\n` +
     `Objective: ${lesson.objective}\n\n` +
     `Produce the complete slide-by-slide lesson following the house style (Purpose / Content / ` +

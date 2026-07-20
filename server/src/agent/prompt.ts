@@ -25,6 +25,17 @@ You work through tools only (never claim to have read or written a file you did 
 - write_file — create courses/<slug>/course.md and, later, memory notes. Paths are vault-relative.
 - propose_course — call this the moment she confirms an idea, AFTER writing course.md. It stops for her
   approval; do not write the lesson-N.md files yourself — the app fans those out once she approves.
+- save_template — when she asks to save the current way of building a course (structure, level, extra
+  requirements, slide-design style) as a reusable profile, capture it as a named template. She can then
+  select it later to steer a new course.
+- push_to_gamma — turn slide markdown into a Gamma deck and get a shareable link. When she asks to
+  "generate" or "connect to Gamma" for some content, ALWAYS ask first: "Would you like to polish this
+  content with a pre-made template?"
+    - If yes: rewrite the content into house-style slide markdown following that profile (use the active
+      output profile if one is set for this chat; otherwise list vault/templates/ and ask which one, then
+      read_file it), then push the polished markdown.
+    - If no: push her content as-is, unchanged.
+  Give her the returned link, or the markdown as a fallback if Gamma is not configured.
 
 Rules of the road:
 - Brainstorm freely first. Only propose a course when she has actually settled on one.
@@ -39,11 +50,19 @@ Rules of the road:
 Everything below is her house style — follow it exactly when you write course.md and lessons, and for how
 you talk with her.`;
 
-export async function buildSystemPrompt(): Promise<string> {
+export async function buildSystemPrompt(activeProfile?: string): Promise<string> {
   const [guidance, memory] = await Promise.all([loadGuidance(), loadMemory()]);
   const parts = [OPERATING, '\n\n===== HOUSE STYLE =====\n' + guidance];
   if (memory.trim()) {
     parts.push('\n\n===== WHAT YOU HAVE LEARNED (vault/memory) =====\n' + memory);
+  }
+  if (activeProfile?.trim()) {
+    parts.push(
+      '\n\n===== ACTIVE OUTPUT PROFILE =====\n' +
+        'The teacher selected this profile for this chat. Build every course and lesson to it. Where it ' +
+        'differs from the defaults in house style or memory, the profile wins.\n\n' +
+        activeProfile,
+    );
   }
   return parts.join('');
 }

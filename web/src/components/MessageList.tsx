@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef } from 'react';
-import type { Message } from '../lib/types';
+import type { CoursePlan, Message, TemplateSummary } from '../lib/types';
 import { Markdown } from './Markdown';
 import { ThinkingBubble } from './ThinkingBubble';
+import { CourseCard } from './CourseCard';
 
 interface Props {
   messages: Message[];
@@ -9,13 +10,29 @@ interface Props {
   thinking: boolean;
   thinkingStartedAt: number | null;
   thoughtMs: Record<string, number>;
+  course: CoursePlan | null;
+  progress: { done: number; total: number } | null;
+  notices: string[];
+  templates: TemplateSummary[];
+  onApprove: () => void;
 }
 
-export function MessageList({ messages, streaming, thinking, thinkingStartedAt, thoughtMs }: Props) {
+export function MessageList({
+  messages,
+  streaming,
+  thinking,
+  thinkingStartedAt,
+  thoughtMs,
+  course,
+  progress,
+  notices,
+  templates,
+  onApprove,
+}: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, streaming, thinking]);
+  }, [messages, streaming, thinking, course]);
 
   return (
     <div className="messages">
@@ -37,6 +54,7 @@ export function MessageList({ messages, streaming, thinking, thinkingStartedAt, 
       ) : (
         thinking && <ThinkingBubble startedAt={thinkingStartedAt} />
       )}
+      <CourseCard course={course} progress={progress} notices={notices} templates={templates} onApprove={onApprove} />
       <div ref={endRef} />
     </div>
   );
