@@ -21,7 +21,8 @@ async function mapPool<T>(items: T[], limit: number, worker: (item: T) => Promis
   await Promise.all(runners);
 }
 
-export async function approveAndGenerate(sessionId: string, slug: string): Promise<void> {
+// `only` picks a subset of lesson indexes; undefined means every lesson in the course.
+export async function approveAndGenerate(sessionId: string, slug: string, only?: number[]): Promise<void> {
   const plan = await getPlan(slug);
   if (!plan) {
     bus.publish(sessionId, { type: 'error', message: `course ${slug} not found`, fatal: true });
@@ -35,7 +36,8 @@ export async function approveAndGenerate(sessionId: string, slug: string): Promi
   const session = await getSession(sessionId);
   const profile = session?.activeTemplate ? await renderTemplate(session.activeTemplate) : undefined;
 
-  const lessons = allLessons(plan);
+  const picked = only ? new Set(only) : null;
+  const lessons = allLessons(plan).filter((l) => !picked || picked.has(l.index));
   const total = lessons.length;
   let done = 0;
 
@@ -53,10 +55,15 @@ export async function approveAndGenerate(sessionId: string, slug: string): Promi
     }
   });
 
+  // Lessons left untouched by a partial run reopen the gate so she can generate them later.
   const anyDone = lessons.some((l) => l.status === 'done');
-  plan.status = anyDone ? 'done' : 'failed';
+  plan.status = allLessons(plan).some((l) => l.status === 'pending')
+    ? 'awaiting_approval'
+    : anyDone
+      ? 'done'
+      : 'failed';
   await savePlan(plan);
-  bus.publish(sessionId, { type: 'done', courseSlug: slug });
+  bus.publish(sessionId, { type: 'done', courseSlug: slug, status: plan.status });
 }
 
 async function generateOneLesson(

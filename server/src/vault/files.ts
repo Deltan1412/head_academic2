@@ -12,7 +12,11 @@ const VAULT = path.resolve(config.vaultDir);
 export class VaultScopeError extends Error {}
 
 function resolveInVault(relPath: string): string {
-  const clean = (relPath ?? '').replace(/^[/\\]+/, ''); // treat as vault-relative
+  const clean = (relPath ?? '')
+    .replace(/^[/\\]+/, '') // treat as vault-relative
+    // The model often re-prefixes the vault root it was told paths are relative to, which used to
+    // land in a nested vault/vault/ that loadMemory() never reads — silent memory loss, no error.
+    .replace(/^vault[/\\]+/, '');
   const abs = path.resolve(VAULT, clean);
   if (abs !== VAULT && !abs.startsWith(VAULT + path.sep)) {
     throw new VaultScopeError(`path escapes the vault: ${relPath}`);

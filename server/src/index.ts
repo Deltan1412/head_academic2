@@ -4,11 +4,12 @@ import cors from 'cors';
 import { config } from './config.js';
 import { sessionsRouter } from './routes/sessions.js';
 import { coursesRouter } from './routes/courses.js';
+import { materialsRouter } from './routes/materials.js';
 import { streamRouter } from './routes/stream.js';
 import { settingsRouter } from './routes/settings.js';
 import { templatesRouter } from './routes/templates.js';
 import { gammaConfigured } from './gamma/client.js';
-import { log, logFile } from './log.js';
+import { log, logDir } from './log.js';
 
 const app = express();
 app.use(cors({ origin: config.webOrigin }));
@@ -30,6 +31,7 @@ app.get('/api/health', (_req, res) =>
 app.use('/api/sessions', sessionsRouter);
 app.use('/api/sessions', streamRouter); // GET /api/sessions/:id/stream
 app.use('/api/courses', coursesRouter);
+app.use('/api/materials', materialsRouter);
 app.use('/api/templates', templatesRouter);
 app.use('/api', settingsRouter); // GET /api/models, GET+PUT /api/settings/model
 
@@ -38,5 +40,5 @@ app.listen(config.port, () => {
   console.log(`  vault:    ${config.vaultDir}`);
   console.log(`  guidance: ${config.guidancePath}`);
   console.log(`  gamma:    ${gammaConfigured() ? 'configured' : 'not set (markdown fallback)'}`);
-  console.log(`  log:      ${logFile}`);
+  console.log(`  logs:     ${logDir}/<date>/<00|06|12|18>.jsonl`);
 });

@@ -1,7 +1,8 @@
 // The course proposal + generation progress, rendered inline in the chat flow (not a
 // side panel). Appears when the agent proposes a course; the approve button and the
 // per-lesson generation progress update in place, right in the conversation.
-import type { CoursePlan, TemplateSummary } from '../lib/types';
+import { useState } from 'react';
+import type { CoursePlan, LessonPlan, TemplateSummary } from '../lib/types';
 import { allLessons } from '../lib/types';
 import { courseFileUrl } from '../api/courses';
 
@@ -10,8 +11,11 @@ interface Props {
   progress: { done: number; total: number } | null;
   notices: string[];
   templates: TemplateSummary[];
-  onApprove: () => void;
+  onApprove: (lessons?: number[]) => void;
 }
+
+// Only lessons that haven't been written yet (or failed) are worth generating.
+const isPending = (l: LessonPlan) => l.status === 'pending' || l.status === 'failed';
 
 // The human name of the profile a course was made with, or null if none/deleted.
 export function templateLabel(slug: string | null, templates: TemplateSummary[]): string | null {
@@ -20,9 +24,18 @@ export function templateLabel(slug: string | null, templates: TemplateSummary[])
 }
 
 export function CourseCard({ course, progress, notices, templates, onApprove }: Props) {
+  // null = "everything still pending"; set once she unticks something.
+  const [picked, setPicked] = useState<number[] | null>(null);
   if (!course) return null;
 
-  const lessonCount = allLessons(course).length;
+  const gateOpen = course.status === 'awaiting_approval';
+  const pendingIndexes = allLessons(course).filter(isPending).map((l) => l.index);
+  const chosen = picked ?? pendingIndexes;
+  const toggle = (index: number) =>
+    setPicked(chosen.includes(index) ? chosen.filter((i) => i !== index) : [...chosen, index]);
+  const toggleLevel = (indexes: number[], on: boolean) =>
+    setPicked(on ? [...new Set([...chosen, ...indexes])] : chosen.filter((i) => !indexes.includes(i)));
+
   const madeWith = templateLabel(course.template, templates);
 
   return (
@@ -36,9 +49,9 @@ export function CourseCard({ course, progress, notices, templates, onApprove }: 
         View course.md ↗
       </a>
 
-      {course.status === 'awaiting_approval' && (
-        <button className="btn btn--approve" onClick={onApprove}>
-          Approve & generate {lessonCount} lesson{lessonCount > 1 ? 's' : ''}
+      {gateOpen && (
+        <button className="btn btn--approve" disabled={chosen.length === 0} onClick={() => onApprove(chosen)}>
+          Approve & generate {chosen.length} lesson{chosen.length === 1 ? '' : 's'}
         </button>
       )}
 
@@ -51,15 +64,37 @@ export function CourseCard({ course, progress, notices, templates, onApprove }: 
         </div>
       )}
 
-      {course.levels.map((lv) => (
+      {course.levels.map((lv) => {
+        const levelPending = lv.lessons.filter(isPending).map((l) => l.index);
+        const allOn = levelPending.length > 0 && levelPending.every((i) => chosen.includes(i));
+        return (
         <div key={lv.index} className="level">
           <div className="level__head">
+            {gateOpen && levelPending.length > 0 && (
+              <input
+                type="checkbox"
+                aria-label={`Select all lessons in ${lv.label}`}
+                checked={allOn}
+                onChange={(e) => toggleLevel(levelPending, e.target.checked)}
+              />
+            )}
             <span className="level__label">{lv.label}</span>
             {lv.band && <span className="muted">{lv.band}</span>}
           </div>
           <ol className="lessons">
             {lv.lessons.map((l) => (
               <li key={l.index} className="lesson">
+                {gateOpen &&
+                  (isPending(l) ? (
+                    <input
+                      type="checkbox"
+                      aria-label={`Generate lesson ${l.index}`}
+                      checked={chosen.includes(l.index)}
+                      onChange={() => toggle(l.index)}
+                    />
+                  ) : (
+                    <span className="lesson__nocheck" />
+                  ))}
                 <span className={`chip chip--${l.wordType}`}>{l.wordType}</span>
                 <div className="lesson__body">
                   <div className="lesson__title">
@@ -92,7 +127,8 @@ export function CourseCard({ course, progress, notices, templates, onApprove }: 
             ))}
           </ol>
         </div>
-      ))}
+        );
+      })}
 
       {notices.length > 0 && (
         <div className="notices">

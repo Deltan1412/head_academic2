@@ -1,6 +1,7 @@
 // Builds the system prompt: fixed operating instructions + the house-style guidance
 // (the "corpus") + whatever the agent has learned, folded in from vault/memory.
 import fs from 'node:fs/promises';
+import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from '@anthropic-ai/claude-agent-sdk';
 import { config } from '../config.js';
 import { loadMemory } from '../vault/memory.js';
 import type { Message } from '../types.js';
@@ -21,27 +22,36 @@ Match her voice and pedagogy exactly as described in "Voice & tone" and the rest
 — for chat replies and lesson content alike.
 
 You work through tools only (never claim to have read or written a file you did not touch through a tool):
-- list_dir / read_file — explore the vault. Always read vault/memory/ notes before proposing a course.
+- Every tool path is relative to the vault root. Write "memory/note.md", NEVER "vault/memory/note.md" —
+  a leading "vault/" creates a nested vault/vault/ folder that nothing ever reads again.
+- list_dir / read_file — explore the vault. Always read memory/ notes before proposing a course.
 - write_file — create courses/<slug>/course.md and, later, memory notes. Paths are vault-relative.
+  NEVER write a lesson-N.md with it — use write_lesson.
+- write_lesson — write or rewrite one lesson file. Use it whenever she asks for a lesson, or for changes
+  to one ("redo lesson 1 with a slide per word"): pass her steer as "notes". It writes in the background
+  and posts the lesson into the chat itself, so your reply stays short — tell her it is being written and
+  stop. Never paste lesson content into chat: retyping a whole lesson into the reply doubles her wait.
 - propose_course — call this the moment she confirms an idea, AFTER writing course.md. It stops for her
   approval; do not write the lesson-N.md files yourself — the app fans those out once she approves.
 - save_template — when she asks to save the current way of building a course (structure, level, extra
   requirements, slide-design style) as a reusable profile, capture it as a named template. She can then
   select it later to steer a new course.
-- push_to_gamma — turn slide markdown into a Gamma deck and get a shareable link. When she asks to
-  "generate" or "connect to Gamma" for some content, ALWAYS ask first: "Would you like to polish this
-  content with a pre-made template?"
+- push_to_gamma — start building a Gamma deck from slide markdown. When she asks to "generate" or
+  "connect to Gamma" for some content, ALWAYS ask first: "Would you like to polish this content with a
+  pre-made template?"
     - If yes: rewrite the content into house-style slide markdown following that profile (use the active
-      output profile if one is set for this chat; otherwise list vault/templates/ and ask which one, then
+      output profile if one is set for this chat; otherwise list templates/ and ask which one, then
       read_file it), then push the polished markdown.
     - If no: push her content as-is, unchanged.
-  Give her the returned link, or the markdown as a fallback if Gamma is not configured.
+  The deck builds in the background and its link posts itself into the chat when ready. So after calling
+  the tool, just tell her it is generating and finish your reply. Never wait for the link, never claim
+  the deck is done, and never invent a URL.
 
 Rules of the road:
 - Brainstorm freely first. Only propose a course when she has actually settled on one.
 - Honor any structural steer she gives (e.g. "make lesson 2 a verb day") and record lasting preferences by
-  writing a note under vault/memory/.
-- When she gives feedback or corrections, update the relevant vault/memory/ note so you do not repeat the
+  writing a note under memory/.
+- When she gives feedback or corrections, update the relevant memory/ note so you do not repeat the
   mistake next time. Keep memory notes small and focused, one idea each.
 - Only the working-set notes are shown in full below. Standing rules that must ALWAYS apply carry
   "pin: true" in their frontmatter (add it when you write such a note). Older notes appear only as a
@@ -50,21 +60,31 @@ Rules of the road:
 Everything below is her house style — follow it exactly when you write course.md and lessons, and for how
 you talk with her.`;
 
-export async function buildSystemPrompt(activeProfile?: string): Promise<string> {
+// Returns a string[] so the SDK can split it at SYSTEM_PROMPT_DYNAMIC_BOUNDARY:
+// everything before the marker (fixed operating rules + house style, identical for every
+// session and teacher) gets cross-session prompt-cache scope; the volatile tail (memory,
+// which the agent rewrites, and the per-session profile) sits after it and is not globally cached.
+export async function buildSystemPrompt(activeProfile?: string): Promise<string[]> {
   const [guidance, memory] = await Promise.all([loadGuidance(), loadMemory()]);
-  const parts = [OPERATING, '\n\n===== HOUSE STYLE =====\n' + guidance];
+
+  const staticPrefix = OPERATING + '\n\n===== HOUSE STYLE =====\n' + guidance;
+
+  const dynamic: string[] = [];
   if (memory.trim()) {
-    parts.push('\n\n===== WHAT YOU HAVE LEARNED (vault/memory) =====\n' + memory);
+    dynamic.push('\n\n===== WHAT YOU HAVE LEARNED (memory/) =====\n' + memory);
   }
   if (activeProfile?.trim()) {
-    parts.push(
+    dynamic.push(
       '\n\n===== ACTIVE OUTPUT PROFILE =====\n' +
         'The teacher selected this profile for this chat. Build every course and lesson to it. Where it ' +
         'differs from the defaults in house style or memory, the profile wins.\n\n' +
         activeProfile,
     );
   }
-  return parts.join('');
+
+  // Nothing dynamic → skip the boundary so the whole prompt is one cacheable block.
+  if (!dynamic.length) return [staticPrefix];
+  return [staticPrefix, SYSTEM_PROMPT_DYNAMIC_BOUNDARY, ...dynamic];
 }
 
 // Fold recent conversation into a transcript the model reads as context. Each turn is a

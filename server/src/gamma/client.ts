@@ -72,7 +72,12 @@ async function poll(generationId: string): Promise<GammaResult> {
     const res = await fetch(`${BASE}/${generationId}`, {
       headers: { 'X-API-KEY': config.gammaApiKey! },
     });
-    if (!res.ok) continue; // transient; keep polling until the deadline
+    // Retry only what can actually recover. A 4xx (bad key, unknown generation) never will,
+    // and retrying it just burns the full 180s deadline before reporting the same failure.
+    if (!res.ok) {
+      if (res.status === 429 || res.status >= 500) continue;
+      return { ok: false, gammaUrl: null, error: `poll failed: ${res.status} ${await res.text()}` };
+    }
     const body = (await res.json()) as {
       status?: 'pending' | 'completed' | 'failed';
       gammaUrl?: string;

@@ -7,16 +7,28 @@ import { useTemplates } from './hooks/useTemplates';
 import { SessionList } from './components/SessionList';
 import { MessageList } from './components/MessageList';
 import { Composer } from './components/Composer';
-import { CourseManager } from './components/CourseManager';
+import { MaterialsPanel } from './components/MaterialsPanel';
 import { ModelPicker } from './components/ModelPicker';
 
+// Two pages, so the browser's own history/back button is the router. #/materials is the
+// material panel; anything else is the chat.
+function useHashRoute(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return hash;
+}
+
 export default function App() {
+  const route = useHashRoute();
   const { sessions, currentId, setCurrentId, refresh, create, remove, rename, setTemplate } = useSessions();
   const chat = useChat(currentId);
   const models = useModels();
   const templates = useTemplates();
   const current = sessions.find((s) => s.id === currentId);
-  const [managing, setManaging] = useState(false);
 
   // The server auto-titles a session from its first message, but only the reply carries
   // that back — pull it in once the first turn lands so the sidebar updates live.
@@ -38,15 +50,9 @@ export default function App() {
         onRename={(id, title) => void rename(id, title)}
         footer={
           <>
-            <button
-              className="btn btn--ghost btn--small manage-btn"
-              onClick={() => {
-                void refresh(); // pull fresh session->course links so "Open chat" resolves
-                setManaging(true);
-              }}
-            >
-              Manage courses
-            </button>
+            <a className="btn btn--ghost btn--small manage-btn" href="#/materials">
+              Course material
+            </a>
             <ModelPicker
               models={models.models}
               current={models.current}
@@ -65,6 +71,7 @@ export default function App() {
               streaming={chat.streaming}
               thinking={chat.thinking}
               thinkingStartedAt={chat.thinkingStartedAt}
+              activity={chat.activity}
               thoughtMs={chat.thoughtMs}
               course={chat.course}
               progress={chat.progress}
@@ -93,16 +100,7 @@ export default function App() {
         )}
       </main>
 
-      {managing && (
-        <CourseManager
-          onClose={() => setManaging(false)}
-          sessionForCourse={(slug) => sessions.find((s) => s.courseSlug === slug)?.id}
-          onOpenChat={(id) => {
-            setCurrentId(id);
-            setManaging(false);
-          }}
-        />
-      )}
+      {route === '#/materials' && <MaterialsPanel onClose={() => (window.location.hash = '')} />}
     </div>
   );
 }

@@ -12,6 +12,7 @@ export interface ChatState {
   streaming: string; // in-flight assistant text
   thinking: boolean;
   thinkingStartedAt: number | null; // ms epoch when the current turn started thinking
+  activity: { text: string; at: number } | null; // latest backend play-by-play line
   thoughtMs: Record<string, number>; // assistant messageId -> how long it thought (live session only)
   course: CoursePlan | null;
   progress: { done: number; total: number } | null;
@@ -23,6 +24,7 @@ const EMPTY: ChatState = {
   streaming: '',
   thinking: false,
   thinkingStartedAt: null,
+  activity: null,
   thoughtMs: {},
   course: null,
   progress: null,
@@ -73,12 +75,17 @@ export function useChat(sessionId: string | null) {
     [sessionId],
   );
 
-  const approve = useCallback(async () => {
-    const course = courseRef.current;
-    if (!sessionId || !course) return;
-    await coursesApi.approveCourse(course.slug, sessionId);
-    patch({ course: { ...course, status: 'generating' }, progress: { done: 0, total: allLessons(course).length } });
-  }, [sessionId, patch]);
+  // `lessons` = the indexes she ticked; omit to generate the whole course.
+  const approve = useCallback(
+    async (lessons?: number[]) => {
+      const course = courseRef.current;
+      if (!sessionId || !course) return;
+      await coursesApi.approveCourse(course.slug, sessionId, lessons);
+      const total = lessons?.length ?? allLessons(course).length;
+      patch({ course: { ...course, status: 'generating' }, progress: { done: 0, total } });
+    },
+    [sessionId, patch],
+  );
 
   return { ...state, send, approve };
 }
@@ -99,8 +106,10 @@ function reduce(s: ChatState, e: StreamEvent): ChatState {
       return { ...s, streaming: s.streaming + e.text };
     case 'stage':
       return e.status === 'thinking'
-        ? { ...s, thinking: true, thinkingStartedAt: Date.now() }
-        : { ...s, thinking: false };
+        ? { ...s, thinking: true, thinkingStartedAt: Date.now(), activity: null }
+        : { ...s, thinking: false, activity: null };
+    case 'activity':
+      return { ...s, activity: { text: e.text, at: Date.now() } };
     case 'message': {
       if (s.messages.some((m) => m.id === e.message.id)) return s;
       // An assistant message closes out the streaming buffer and freezes its think time.
@@ -131,7 +140,7 @@ function reduce(s: ChatState, e: StreamEvent): ChatState {
       return {
         ...s,
         progress: null,
-        course: s.course ? { ...s.course, status: 'done' } : s.course,
+        course: s.course ? { ...s.course, status: e.status } : s.course,
       };
     case 'error':
       return { ...s, notices: [...s.notices, e.message], thinking: e.fatal ? false : s.thinking };

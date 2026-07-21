@@ -10,11 +10,12 @@ import { log } from '../log.js';
 import type { CoursePlan, Message } from '../types.js';
 
 interface RunOptions {
-  systemPrompt: string;
+  systemPrompt: string | string[];
   prompt: string;
   ctx: ToolContext;
   tag: string; // short label for the activity log, e.g. "chat" or "lesson-2"
   onToken?: (text: string) => void;
+  onActivity?: (text: string) => void; // same play-by-play the debug log gets, for the UI
 }
 
 // A short human hint for a tool call: the file path, or a course title/slug.
@@ -38,6 +39,7 @@ async function runQuery(opts: RunOptions): Promise<string> {
   const trace = (phase: string, fields: Record<string, unknown>, pretty: string) => {
     log('agent', { tag: opts.tag, phase, atMs: Date.now() - start, ...fields });
     console.log(`[agent ${opts.tag}] ${pretty}`);
+    opts.onActivity?.(pretty);
   };
   let wroteText = false; // flip on the first text delta, so we timestamp thinking->writing
 
@@ -99,6 +101,9 @@ export async function runChatTurn(args: {
   userMessage: string;
   profile?: string; // active output-profile template for this session, if any
   onToken: (text: string) => void;
+  onActivity?: (text: string) => void;
+  onDeckRequested?: ToolContext['onDeckRequested'];
+  onLessonWriteRequested?: ToolContext['onLessonWriteRequested'];
 }): Promise<{ text: string; proposed: CoursePlan | null }> {
   const systemPrompt = await buildSystemPrompt(args.profile);
   const transcript = renderTranscript(args.history);
@@ -112,10 +117,13 @@ export async function runChatTurn(args: {
     prompt,
     tag: 'chat',
     onToken: args.onToken,
+    onActivity: args.onActivity,
     ctx: {
       onProposeCourse: async (plan) => {
         proposed = plan;
       },
+      onDeckRequested: args.onDeckRequested,
+      onLessonWriteRequested: args.onLessonWriteRequested,
     },
   });
   return { text, proposed };
@@ -126,6 +134,8 @@ export async function runLessonWriter(args: {
   plan: CoursePlan;
   lessonIndex: number;
   profile?: string; // active output-profile template for this session, if any
+  notes?: string; // per-lesson steer from the chat ("one slide per vocabulary word")
+  onActivity?: (text: string) => void;
 }): Promise<void> {
   const systemPrompt = await buildSystemPrompt(args.profile);
   const level = args.plan.levels.find((lv) => lv.lessons.some((l) => l.index === args.lessonIndex));
@@ -138,6 +148,7 @@ export async function runLessonWriter(args: {
     `It belongs to ${level?.label ?? 'the course'}${level?.band ? ` (${level.band})` : ''}.\n` +
     `This is a ${lesson.wordType} day titled "${lesson.title}".\n` +
     `Objective: ${lesson.objective}\n\n` +
+    (args.notes ? `She asked specifically for: ${args.notes}\n\n` : '') +
     `Produce the complete slide-by-slide lesson following the house style (Purpose / Content / ` +
     `Teacher Action / Student Output / Design Notes per slide) and save it with write_file to ` +
     `courses/${args.plan.slug}/lesson-${lesson.index}.md. Write the file; do not print it in chat.`;
@@ -146,6 +157,7 @@ export async function runLessonWriter(args: {
     systemPrompt,
     prompt,
     tag: `lesson-${lesson.index}`,
+    onActivity: args.onActivity,
     ctx: { onProposeCourse: async () => {} }, // not used during generation
   });
 }

@@ -51,6 +51,20 @@ export interface LevelPlan {
   lessons: LessonPlan[];
 }
 
+// One markdown file under vault/courses/, with its Gamma-readiness state.
+export interface Material {
+  id: string; // "<slug>/<name>"
+  slug: string;
+  course: string;
+  name: string;
+  slides: number;
+  chars: number;
+  updatedAt: string;
+  ready: boolean;
+  readyBy: 'auto' | 'user' | null;
+  gammaUrl: string | null;
+}
+
 export interface ModelInfo {
   value: string; // 'default' means "let the SDK choose"
   displayName: string;
@@ -80,9 +94,10 @@ export type StreamEvent =
   | { type: 'token'; text: string }
   | { type: 'message'; message: Message }
   | { type: 'stage'; status: 'thinking' | 'idle' }
+  | { type: 'activity'; text: string }
   | { type: 'proposal'; course: CoursePlan }
   | { type: 'gate'; courseSlug: string }
   | { type: 'progress'; courseSlug: string; done: number; total: number; lesson: LessonPlan }
   | { type: 'deck'; courseSlug: string; index: number; gammaUrl: string | null }
-  | { type: 'done'; courseSlug: string }
+  | { type: 'done'; courseSlug: string; status: CourseStatus }
   | { type: 'error'; message: string; fatal: boolean };

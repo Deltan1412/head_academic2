@@ -315,6 +315,12 @@ body {
   font-size: 12px;
   color: var(--muted);
 }
+.thinking__note {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
 .thought {
   align-self: flex-start;
   font-size: 11px;
@@ -656,6 +662,10 @@ body {
   border-radius: var(--radius);
   padding: 12px;
 }
+/* Keeps already-generated lessons aligned with the checkboxed pending ones. */
+.lesson__nocheck {
+  width: 13px;
+}
 .lesson__title {
   font-weight: 600;
   font-size: 14px;
@@ -752,12 +762,15 @@ body {
   color: var(--muted);
 }
 
-/* ---- Course manager (full-screen overlay) ---- */
+/* ---- Materials page (#/materials) ---- */
 .manage-btn {
+  display: block;
   width: 100%;
   margin-bottom: 8px;
+  text-align: center;
+  text-decoration: none;
 }
-.manager {
+.materials {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -765,128 +778,77 @@ body {
   display: flex;
   flex-direction: column;
 }
-.manager__head {
+.materials__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 16px;
   padding: 14px 20px;
   border-bottom: 1px solid var(--line);
   background: var(--card);
 }
-.manager__head h2 {
+.materials__head h2 {
   margin: 0;
   font-size: 18px;
 }
-.manager__body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  min-height: 0;
+.materials__head .btn {
+  margin-left: auto;
 }
-.manager__list {
-  border-right: 1px solid var(--line);
-  padding: 12px;
+.materials__error {
+  margin: 0;
+  padding: 10px 20px;
+  background: #fdecec;
+  color: #a33;
+  font-size: 13px;
+}
+.materials__body {
+  flex: 1;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  padding: 20px;
 }
-.manager__new {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
+.materials__course {
+  max-width: 900px;
+  margin: 0 auto 28px;
 }
-.manager__new .composer__field {
-  flex: 1;
-  min-width: 0;
+.materials__course h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
 }
-.manager__course {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 10px;
-  padding: 10px 12px;
-  cursor: pointer;
-  font: inherit;
-}
-.manager__course:hover {
-  border-color: var(--rose-line);
-}
-.manager__course.is-active {
-  border-color: var(--rose);
-  background: var(--rose-soft);
-}
-.manager__course-title {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.manager__detail {
-  padding: 20px 24px;
-  overflow-y: auto;
-}
-.manager__row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.manager__title {
-  flex: 1;
-  font-size: 18px;
-  font-weight: 700;
-}
-.manager__level {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 14px;
-  background: var(--card);
-}
-.manager__level-head {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.manager__level-head .composer__field {
-  flex: 1;
-}
-.manager__band {
-  max-width: 140px;
-}
-.manager__lessons {
+.materials__files {
   list-style: none;
+  margin: 0;
   padding: 0;
-  margin: 0 0 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.manager__lesson {
+.material {
   display: flex;
-  gap: 6px;
   align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
-.manager__lesson-idx {
-  color: var(--muted);
-  font-size: 12px;
-  width: 28px;
+.material.is-ready {
+  border-color: #9ec9a6;
 }
-.manager__lesson .composer__field {
+.material__name {
+  font-weight: 600;
+  font-size: 13px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 130px;
+}
+.material__name:hover {
+  text-decoration: underline;
+}
+.material__meta {
   flex: 1;
-  min-width: 0;
-}
-.manager__wordtype {
-  max-width: 110px;
+  font-size: 12px;
+  color: var(--muted);
 }
 
-/* ---- Modal (lesson markdown editor) ---- */
 .modal {
   position: fixed;
   inset: 0;
@@ -932,10 +894,3 @@ body {
   margin-top: 12px;
 }
 
-.manager__provenance {
-  margin: -8px 0 16px;
-}
-
-.manager__gamma {
-  white-space: nowrap;
-}

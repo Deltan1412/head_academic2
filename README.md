@@ -46,7 +46,8 @@ Open **http://localhost:5173**. The UI proxies `/api` to the backend.
 2. When she settles on an idea, the agent writes `course.md` and **proposes** the course — it appears in
    the right panel with an **Approve** button. The backend stops and waits.
 3. **Approve** → lessons generate in the background (progress bar) while she keeps chatting. Each finished
-   lesson is pushed to Gamma; the deck link appears on the lesson.
+   lesson is pushed to Gamma; the deck link appears on the lesson. Tick only the lessons (or levels) she
+   wants first — the untouched ones stay pending and the Approve button comes back for them later.
 
 ## Switching the Claude model
 

@@ -2,17 +2,19 @@
 // and forwards them to the browser. A live feed, not a replay log — on reconnect the
 // client re-fetches session + course state (see routes/stream.ts).
 import { EventEmitter } from 'node:events';
-import type { CoursePlan, LessonPlan, Message } from '../types.js';
+import type { CoursePlan, CourseStatus, LessonPlan, Message } from '../types.js';
 
 export type StreamEvent =
   | { type: 'token'; text: string }
   | { type: 'message'; message: Message }
   | { type: 'stage'; status: 'thinking' | 'idle' }
+  | { type: 'activity'; text: string } // the agent play-by-play, same lines as the debug log
   | { type: 'proposal'; course: CoursePlan } // a plan is ready to approve
   | { type: 'gate'; courseSlug: string }
   | { type: 'progress'; courseSlug: string; done: number; total: number; lesson: LessonPlan }
   | { type: 'deck'; courseSlug: string; index: number; gammaUrl: string | null }
-  | { type: 'done'; courseSlug: string }
+  | { type: 'done'; courseSlug: string; status: CourseStatus } // status is back to awaiting_approval if lessons remain
+
   | { type: 'error'; message: string; fatal: boolean };
 
 class StreamBus {

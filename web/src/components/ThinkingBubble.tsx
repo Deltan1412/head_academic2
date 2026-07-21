@@ -12,10 +12,32 @@ function useElapsedSeconds(startedAt: number | null): number {
   return startedAt == null ? 0 : Math.max(0, Math.round((now - startedAt) / 1000));
 }
 
-// Shown only before the first token: typing dots + live timer. Once text starts
-// streaming, MessageList renders the reply straight into an assistant bubble instead.
-export function ThinkingBubble({ startedAt }: { startedAt: number | null }) {
+// Filler shown when the backend has gone quiet — one new line every 15s so a long
+// turn still looks alive. Cycles, so a very long wait keeps moving.
+const TEASES = [
+  'Reading the house style…',
+  'Sketching the lesson arc…',
+  'Picking vocabulary that earns its place…',
+  'Balancing noun / verb / adjective days…',
+  'Checking the objectives line up…',
+  'Still going — big courses take a minute…',
+];
+
+// Shown only before the first token: typing dots, live timer, and the newest backend
+// log line. Once text starts streaming, MessageList renders the reply into an
+// assistant bubble instead.
+export function ThinkingBubble({
+  startedAt,
+  activity,
+}: {
+  startedAt: number | null;
+  activity: { text: string; at: number } | null;
+}) {
   const secs = useElapsedSeconds(startedAt);
+  // Fresh backend news wins for 15s; after that fall back to a tease that changes
+  // every 15s, so there is always something new on screen.
+  const fresh = activity && Date.now() - activity.at < 15_000;
+  const note = fresh ? activity.text : TEASES[Math.floor(secs / 15) % TEASES.length];
   return (
     <div className="bubble bubble--assistant bubble--thinking">
       <div className="thinking__head">
@@ -26,6 +48,7 @@ export function ThinkingBubble({ startedAt }: { startedAt: number | null }) {
         </span>
         <span className="thinking__timer">Thinking… {secs}s</span>
       </div>
+      <div className="thinking__note">{note}</div>
     </div>
   );
 }

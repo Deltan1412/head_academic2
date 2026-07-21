@@ -9,6 +9,7 @@ interface Props {
   streaming: string;
   thinking: boolean;
   thinkingStartedAt: number | null;
+  activity: { text: string; at: number } | null;
   thoughtMs: Record<string, number>;
   course: CoursePlan | null;
   progress: { done: number; total: number } | null;
@@ -22,6 +23,7 @@ export function MessageList({
   streaming,
   thinking,
   thinkingStartedAt,
+  activity,
   thoughtMs,
   course,
   progress,
@@ -52,7 +54,7 @@ export function MessageList({
           <Markdown text={streaming} />
         </div>
       ) : (
-        thinking && <ThinkingBubble startedAt={thinkingStartedAt} />
+        thinking && <ThinkingBubble startedAt={thinkingStartedAt} activity={activity} />
       )}
       <CourseCard course={course} progress={progress} notices={notices} templates={templates} onApprove={onApprove} />
       <div ref={endRef} />

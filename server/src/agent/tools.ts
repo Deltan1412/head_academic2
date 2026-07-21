@@ -6,8 +6,6 @@ import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { listVaultDir, readVaultFile, writeVaultFile, VaultScopeError } from '../vault/files.js';
 import { saveTemplate } from '../vault/templates.js';
-import { createDeck } from '../gamma/client.js';
-import { config } from '../config.js';
 import type { CoursePlan, LessonPlan, LevelPlan, WordType } from '../types.js';
 
 const SERVER_NAME = 'head_academic';
@@ -31,12 +29,21 @@ function safe<T>(fn: (args: T) => Promise<string>) {
 
 export interface ToolContext {
   onProposeCourse: (plan: CoursePlan) => Promise<void>;
+  // Hand a deck off to be built in the background. Absent outside the chat turn (e.g. the
+  // lesson writer), where the deck fan-out in generate.ts owns Gamma instead.
+  onDeckRequested?: (deck: { title: string; content: string; numCards?: number }) => void;
+  // Hand one lesson file off to a background writer. Absent inside that writer itself.
+  onLessonWriteRequested?: (job: { slug: string; index: number; notes?: string }) => void;
 }
 
 export function buildToolServer(ctx: ToolContext) {
   const server = createSdkMcpServer({
     name: SERVER_NAME,
     version: '3.0.0',
+    // Only 7 tools, all used constantly — force them into the turn-1 prompt instead of
+    // letting the SDK defer them behind a tool-search step (which cost an extra model
+    // round-trip: the ~12s ToolSearch call seen at the start of every chat turn).
+    alwaysLoad: true,
     tools: [
       tool(
         'read_file',
@@ -47,7 +54,8 @@ export function buildToolServer(ctx: ToolContext) {
       tool(
         'write_file',
         'Create or overwrite a text file in the vault (parent folders are created). ' +
-          'Use for course.md, lesson-N.md, and memory notes.',
+          'Use for course.md, lesson-N.md, and memory notes. Paths are relative to the vault root: ' +
+          'use "memory/note.md", never "vault/memory/note.md".',
         { path: z.string(), content: z.string() },
         safe(async ({ path, content }) => {
           await writeVaultFile(path, content);
@@ -80,19 +88,44 @@ export function buildToolServer(ctx: ToolContext) {
       ),
       tool(
         'push_to_gamma',
-        'Turn slide markdown into a Gamma deck and get back a shareable link. Use when she asks to ' +
-          '"generate" or "connect to Gamma" for some content. Pass the exact markdown to push as `content`. ' +
-          'If Gamma is not configured it returns a clear notice (nothing is lost).',
+        'Start building a Gamma deck from slide markdown. Use when she asks to "generate" or ' +
+          '"connect to Gamma" for some content. Pass the exact markdown to push as `content`. ' +
+          'The deck builds in the background and its link arrives as a separate chat message, so ' +
+          'this returns immediately and you must NOT wait for or invent a link.',
         {
           title: z.string().describe('deck title'),
           content: z.string().describe('the slide markdown to turn into a deck'),
           numCards: z.number().int().positive().optional().describe('slide count; defaults to the server setting'),
         },
         safe(async ({ title, content, numCards }) => {
-          const result = await createDeck({ inputText: content, title, numCards: numCards ?? config.gammaNumCards });
-          if (result.ok && result.gammaUrl) return `Deck created: ${result.gammaUrl}`;
-          return `Gamma push did not complete (${result.error ?? 'unknown error'}). ` +
-            'Tell her and offer the markdown as a fallback.';
+          if (!ctx.onDeckRequested) return 'Deck pushing is not available in this context.';
+          ctx.onDeckRequested({ title, content, numCards });
+          return `Deck "${title}" is building in the background (this takes a minute or two). ` +
+            'Tell her it is generating and that the link will appear here on its own. ' +
+            'Do not claim it is finished and do not make up a URL.';
+        }),
+      ),
+      tool(
+        'write_lesson',
+        'Write (or rewrite) one lesson file, courses/<slug>/lesson-<index>.md, in the background. ' +
+          'ALWAYS use this instead of write_file for lesson content: typing an 11k-character lesson into a ' +
+          'tool call blocks your reply for over a minute, while this returns instantly and writes in parallel. ' +
+          'The file posts itself into the chat when it is done, so after calling this just tell her it is ' +
+          'being written and finish your reply. Never paste the lesson content into chat and never claim ' +
+          'the file is already written.',
+        {
+          slug: z.string().describe('the course slug, i.e. courses/<slug>/'),
+          index: z.number().int().positive().describe('lesson number, matching the plan'),
+          notes: z
+            .string()
+            .optional()
+            .describe('any steer she gave for THIS lesson, e.g. "one slide per vocabulary word"'),
+        },
+        safe(async ({ slug, index, notes }) => {
+          if (!ctx.onLessonWriteRequested) return 'Background lesson writing is not available in this context.';
+          ctx.onLessonWriteRequested({ slug, index, notes });
+          return `Lesson ${index} of ${slug} is being written in the background (a minute or two). ` +
+            'Tell her it is on its way and that it will appear here on its own. Do not paste the lesson.';
         }),
       ),
       tool(
@@ -154,6 +187,7 @@ export function buildToolServer(ctx: ToolContext) {
     `mcp__${SERVER_NAME}__list_dir`,
     `mcp__${SERVER_NAME}__save_template`,
     `mcp__${SERVER_NAME}__push_to_gamma`,
+    `mcp__${SERVER_NAME}__write_lesson`,
     `mcp__${SERVER_NAME}__propose_course`,
   ];
 
