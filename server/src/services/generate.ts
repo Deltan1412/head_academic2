@@ -4,7 +4,8 @@
 import { runLessonWriter } from '../agent/runner.js';
 import { allLessons, getPlan, getSession, savePlan, readCourseFile } from '../vault/store.js';
 import { renderTemplate } from '../vault/templates.js';
-import { createDeck, gammaConfigured } from '../gamma/client.js';
+import { gammaConfigured } from '../gamma/client.js';
+import { pushToGamma } from './deck.js';
 import { bus } from '../stream/bus.js';
 import type { CoursePlan, LessonPlan } from '../types.js';
 import { config } from '../config.js';
@@ -34,7 +35,8 @@ export async function approveAndGenerate(sessionId: string, slug: string, only?:
 
   // Same output profile the chat used, so generated lessons match the proposed course.
   const session = await getSession(sessionId);
-  const profile = session?.activeTemplate ? await renderTemplate(session.activeTemplate) : undefined;
+  const profile = session?.templates.content ? await renderTemplate(session.templates.content) : undefined;
+  const design = session?.templates.design ?? null; // same look for every deck in the run
 
   const picked = only ? new Set(only) : null;
   const lessons = allLessons(plan).filter((l) => !picked || picked.has(l.index));
@@ -43,7 +45,7 @@ export async function approveAndGenerate(sessionId: string, slug: string, only?:
 
   await mapPool(lessons, config.lessonConcurrency, async (lesson) => {
     try {
-      await generateOneLesson(sessionId, plan, lesson, () => done, () => (done += 1), total, profile);
+      await generateOneLesson(sessionId, plan, lesson, () => done, () => (done += 1), total, profile, design);
     } catch (err: any) {
       lesson.status = 'failed';
       await savePlan(plan);
@@ -74,6 +76,7 @@ async function generateOneLesson(
   markDone: () => void,
   total: number,
   profile: string | undefined,
+  designSlug: string | null,
 ): Promise<void> {
   lesson.status = 'generating';
   await savePlan(plan);
@@ -88,10 +91,10 @@ async function generateOneLesson(
   if (gammaConfigured()) {
     lesson.deckStatus = 'sent';
     await savePlan(plan);
-    const result = await createDeck({
-      inputText: markdown,
+    const result = await pushToGamma({
+      markdown,
       title: `${plan.title} — Lesson ${lesson.index}: ${lesson.title}`,
-      numCards: config.gammaNumCards,
+      designSlug,
     });
     lesson.deckStatus = result.ok ? 'ready' : 'failed';
     lesson.gammaUrl = result.gammaUrl;

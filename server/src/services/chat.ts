@@ -1,10 +1,9 @@
 // Chat service: one user message -> a streamed agent turn -> optional course proposal.
 // Fire-and-forget from the route; all output reaches the client over the SSE bus.
 import { runChatTurn, runLessonWriter } from '../agent/runner.js';
-import { appendMessage, findLesson, getPlan, getSession, linkCourse, savePlan } from '../vault/store.js';
+import { allLessons, appendMessage, findLesson, getPlan, getSession, linkCourse, savePlan } from '../vault/store.js';
 import { renderTemplate } from '../vault/templates.js';
-import { createDeck } from '../gamma/client.js';
-import { config } from '../config.js';
+import { pushToGamma } from './deck.js';
 import { bus } from '../stream/bus.js';
 import { log } from '../log.js';
 
@@ -14,13 +13,15 @@ import { log } from '../log.js';
 async function pushDeck(
   sessionId: string,
   deck: { title: string; content: string; numCards?: number },
+  designSlug: string | null,
 ): Promise<void> {
   const startedAt = Date.now();
   try {
-    const result = await createDeck({
-      inputText: deck.content,
+    const result = await pushToGamma({
+      markdown: deck.content,
       title: deck.title,
-      numCards: deck.numCards ?? config.gammaNumCards,
+      designSlug,
+      numCards: deck.numCards,
     });
     const text =
       result.ok && result.gammaUrl
@@ -98,7 +99,7 @@ export async function handleUserMessage(sessionId: string, content: string): Pro
   log('chat', { sessionId, role: 'user', content });
 
   try {
-    const profile = session.activeTemplate ? await renderTemplate(session.activeTemplate) : undefined;
+    const profile = session.templates.content ? await renderTemplate(session.templates.content) : undefined;
     const { text, proposed } = await runChatTurn({
       history: session.messages, // history BEFORE this turn
       userMessage: content,
@@ -106,7 +107,7 @@ export async function handleUserMessage(sessionId: string, content: string): Pro
       onToken: (t) => bus.publish(sessionId, { type: 'token', text: t }),
       onActivity: (t) => bus.publish(sessionId, { type: 'activity', text: t }),
       // Deliberately not awaited: the turn finishes now, the link lands later.
-      onDeckRequested: (deck) => void pushDeck(sessionId, deck),
+      onDeckRequested: (deck) => void pushDeck(sessionId, deck, session.templates.design),
       onLessonWriteRequested: (job) => void writeLesson(sessionId, job, profile),
     });
 
@@ -116,12 +117,12 @@ export async function handleUserMessage(sessionId: string, content: string): Pro
     log('chat', { sessionId, role: 'assistant', content: reply });
 
     if (proposed) {
-      proposed.template = session.activeTemplate ?? null; // record the profile it was made with
+      proposed.template = session.templates.content ?? null; // record the profile it was made with
       await savePlan(proposed);
       await linkCourse(sessionId, proposed.slug);
       bus.publish(sessionId, { type: 'proposal', course: proposed });
       bus.publish(sessionId, { type: 'gate', courseSlug: proposed.slug });
-      const lessonCount = proposed.levels.reduce((n, lv) => n + lv.lessons.length, 0);
+      const lessonCount = allLessons(proposed).length;
       log('proposal', { sessionId, slug: proposed.slug, title: proposed.title, lessons: lessonCount });
     }
   } catch (err: any) {

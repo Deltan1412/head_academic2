@@ -12,11 +12,15 @@ export interface Message {
   createdAt: string;
 }
 
+// `content` steers WHAT the agent builds, `design` steers how the deck LOOKS.
+export type TemplateType = 'content' | 'design';
+
 export interface SessionSummary {
   id: string;
   title: string;
   courseSlug: string | null;
-  activeTemplate: string | null; // slug of the active output profile, if any
+  // Slugs of the templates steering this chat — at most one of each type.
+  templates: { content: string | null; design: string | null };
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +31,8 @@ export interface TemplateSummary {
 }
 export interface Template extends TemplateSummary {
   body: string;
+  theme?: string; // design only: a Gamma theme name
+  gamma?: string; // design only: URL/id of a Gamma deck to remix as the template
 }
 
 export interface Session extends SessionSummary {
@@ -81,13 +87,17 @@ export interface CoursePlan {
   title: string;
   status: CourseStatus;
   template: string | null; // slug of the output profile it was created with (provenance)
+  lessons: LessonPlan[]; // lessons directly under the course (no level)
   levels: LevelPlan[];
   createdAt: string;
   updatedAt: string;
 }
 
-// Lessons live nested under levels; flatten when you need the whole set.
-export const allLessons = (course: CoursePlan): LessonPlan[] => course.levels.flatMap((lv) => lv.lessons);
+// Lessons hang off the course, off a level, or both; flatten when you need the whole set.
+export const allLessons = (course: CoursePlan): LessonPlan[] => [
+  ...course.lessons,
+  ...course.levels.flatMap((lv) => lv.lessons),
+];
 
 // SSE events, matching server/src/stream/bus.ts.
 export type StreamEvent =

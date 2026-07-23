@@ -3,8 +3,8 @@
 import { Router } from 'express';
 import { listMaterials, setReady } from '../vault/materials.js';
 import { findLesson, getPlan, readCourseFile, savePlan } from '../vault/store.js';
-import { createDeck, gammaConfigured } from '../gamma/client.js';
-import { config } from '../config.js';
+import { gammaConfigured } from '../gamma/client.js';
+import { pushToGamma } from '../services/deck.js';
 
 export const materialsRouter = Router();
 
@@ -22,11 +22,13 @@ materialsRouter.put('/:slug/:name/ready', async (req, res) => {
 });
 
 // Manual push. Only ready material goes out — that is the whole point of the flag.
-// Gamma polls for up to 180s, so this request is deliberately a long one.
+// An optional `design` slug restyles the markdown to that slide-design template first.
+// Gamma polls for up to 180s and the restyle adds a model turn, so this request is a long one.
 materialsRouter.post('/:slug/:name/gamma', async (req, res) => {
   const { slug, name } = req.params;
   if (!MD_NAME.test(name)) return res.status(400).json({ message: 'bad filename' });
   if (!gammaConfigured()) return res.status(400).json({ message: 'Gamma API key not configured' });
+  const designSlug = req.body?.design ? String(req.body.design) : null;
 
   const material = (await listMaterials()).find((m) => m.slug === slug && m.name === name);
   if (!material) return res.status(404).json({ message: 'material not found' });
@@ -35,11 +37,8 @@ materialsRouter.post('/:slug/:name/gamma', async (req, res) => {
   const markdown = await readCourseFile(slug, name);
   if (!markdown) return res.status(404).json({ message: 'file not found' });
 
-  const result = await createDeck({
-    inputText: markdown,
-    title: `${material.course} — ${name.replace(/\.md$/, '')}`,
-    numCards: config.gammaNumCards,
-  });
+  const title = `${material.course} — ${name.replace(/\.md$/, '')}`;
+  const result = await pushToGamma({ markdown, title, designSlug });
   if (!result.ok) return res.status(502).json({ message: result.error ?? 'Gamma push failed' });
 
   // Keep plan.json in step so the chat view shows the same link.

@@ -32,7 +32,7 @@ app.use('/api/sessions', sessionsRouter);
 app.use('/api/sessions', streamRouter); // GET /api/sessions/:id/stream
 app.use('/api/courses', coursesRouter);
 app.use('/api/materials', materialsRouter);
-app.use('/api/templates', templatesRouter);
+app.use('/api/templates', templatesRouter); // /api/templates/content, /api/templates/design
 app.use('/api', settingsRouter); // GET /api/models, GET+PUT /api/settings/model
 
 app.listen(config.port, () => {

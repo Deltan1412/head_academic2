@@ -90,13 +90,15 @@ export function useChat(sessionId: string | null) {
   return { ...state, send, approve };
 }
 
-// Replace one lesson (matched by its course-unique index) wherever it sits under a level.
+// Replace one lesson (matched by its course-unique index) wherever it sits: directly
+// under the course, or inside a level.
 function replaceLesson(course: CoursePlan, index: number, next: (l: LessonPlan) => LessonPlan): CoursePlan {
-  const levels = course.levels.map((lv) => ({
-    ...lv,
-    lessons: lv.lessons.map((l) => (l.index === index ? next(l) : l)),
-  }));
-  return { ...course, levels };
+  const patch = (list: LessonPlan[]) => list.map((l) => (l.index === index ? next(l) : l));
+  return {
+    ...course,
+    lessons: patch(course.lessons),
+    levels: course.levels.map((lv) => ({ ...lv, lessons: patch(lv.lessons) })),
+  };
 }
 
 // Pure reducer: (state, event) -> state. No side effects, easy to reason about.

@@ -377,6 +377,12 @@ body {
 }
 
 /* active-profile chip */
+/* Up to two active templates (content + design) sit side by side above the input. */
+.composer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .composer__chip {
   align-self: flex-start;
   display: inline-flex;
@@ -790,8 +796,36 @@ body {
   margin: 0;
   font-size: 18px;
 }
-.materials__head .btn {
+/* Only the first button breaks away — the rest sit next to it on the right. */
+.materials__head .btn:first-of-type {
   margin-left: auto;
+}
+
+/* Design templates: the pick-a-look prompt before a Gamma push. */
+.modal__box--narrow {
+  width: min(420px, 100%);
+}
+.design__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.design__item {
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cream);
+  cursor: pointer;
+}
+.design__item:hover {
+  border-color: var(--rose, #d98ca6);
+}
+.design__file {
+  align-self: flex-start;
+  margin: 8px 0;
 }
 .materials__error {
   margin: 0;
@@ -839,6 +873,13 @@ body {
   color: inherit;
   text-decoration: none;
   min-width: 130px;
+  /* It's a button (opens the preview) but should read as the file's name. */
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .material__name:hover {
   text-decoration: underline;
@@ -892,5 +933,20 @@ body {
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
+  gap: 8px;
+  align-items: center;
+}
+.modal__actions .link {
+  margin-right: auto;
+}
+/* Rendered-markdown pane: the box is capped at 90vh, so this is what scrolls. */
+.modal__md {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  background: var(--cream);
 }
 

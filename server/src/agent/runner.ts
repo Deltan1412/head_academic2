@@ -6,6 +6,7 @@ import { query } from '@anthropic-ai/claude-agent-sdk';
 import { buildSystemPrompt, renderTranscript } from './prompt.js';
 import { buildToolServer, type ToolContext } from './tools.js';
 import { resolveModel } from '../vault/settings.js';
+import { findLesson } from '../vault/store.js';
 import { log } from '../log.js';
 import type { CoursePlan, Message } from '../types.js';
 
@@ -129,6 +130,31 @@ export async function runChatTurn(args: {
   return { text, proposed };
 }
 
+// Restyle a deck's markdown to a slide-design template, just before it goes to Gamma.
+// Deliberately NOT given the house style or the vault: it is a formatting pass over one
+// file, so a small self-contained prompt keeps it fast and stops it rewriting the teaching.
+export async function runDesignApply(args: {
+  markdown: string;
+  design: string; // the design note's body
+  title: string;
+}): Promise<string> {
+  const text = await runQuery({
+    systemPrompt:
+      'You restyle slide markdown to a design specification. Keep every slide, all teaching content, ' +
+      'wording and order exactly as given — only change presentation: slide layout, headings, design ' +
+      'notes, per-slide text budget, colour/aesthetic instructions. Output the complete restyled ' +
+      'markdown and nothing else: no preamble, no code fence, no commentary.',
+    prompt:
+      `Design specification:\n${args.design}\n\n` +
+      `Restyle this deck ("${args.title}") to that specification:\n\n${args.markdown}`,
+    tag: 'design',
+    ctx: { onProposeCourse: async () => {} },
+  });
+  // A stray fence or an empty/refused turn must never lose the original deck.
+  const cleaned = text.replace(/^```(?:markdown|md)?\n?/, '').replace(/\n?```$/, '').trim();
+  return cleaned.length > 200 ? cleaned : args.markdown;
+}
+
 // Generate one lesson's markdown into courses/<slug>/lesson-<index>.md.
 export async function runLessonWriter(args: {
   plan: CoursePlan;
@@ -138,8 +164,9 @@ export async function runLessonWriter(args: {
   onActivity?: (text: string) => void;
 }): Promise<void> {
   const systemPrompt = await buildSystemPrompt(args.profile);
+  // A lesson sits either directly under the course or inside a level; both are valid.
   const level = args.plan.levels.find((lv) => lv.lessons.some((l) => l.index === args.lessonIndex));
-  const lesson = level?.lessons.find((l) => l.index === args.lessonIndex);
+  const lesson = findLesson(args.plan, args.lessonIndex);
   if (!lesson) throw new Error(`lesson ${args.lessonIndex} not in plan`);
 
   const prompt =

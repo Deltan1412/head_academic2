@@ -2,7 +2,7 @@
 // side panel). Appears when the agent proposes a course; the approve button and the
 // per-lesson generation progress update in place, right in the conversation.
 import { useState } from 'react';
-import type { CoursePlan, LessonPlan, TemplateSummary } from '../lib/types';
+import type { CoursePlan, LessonPlan, LevelPlan, TemplateSummary } from '../lib/types';
 import { allLessons } from '../lib/types';
 import { courseFileUrl } from '../api/courses';
 
@@ -16,6 +16,12 @@ interface Props {
 
 // Only lessons that haven't been written yet (or failed) are worth generating.
 const isPending = (l: LessonPlan) => l.status === 'pending' || l.status === 'failed';
+
+// One render list for both shapes: the course's own lessons (no heading) then its levels.
+const groups = (course: CoursePlan): LevelPlan[] => [
+  ...(course.lessons.length ? [{ index: 0, label: '', band: '', objective: '', lessons: course.lessons }] : []),
+  ...course.levels,
+];
 
 // The human name of the profile a course was made with, or null if none/deleted.
 export function templateLabel(slug: string | null, templates: TemplateSummary[]): string | null {
@@ -64,11 +70,13 @@ export function CourseCard({ course, progress, notices, templates, onApprove }: 
         </div>
       )}
 
-      {course.levels.map((lv) => {
+      {/* Lessons sitting directly under the course come first, then any levels. */}
+      {groups(course).map((lv) => {
         const levelPending = lv.lessons.filter(isPending).map((l) => l.index);
         const allOn = levelPending.length > 0 && levelPending.every((i) => chosen.includes(i));
         return (
         <div key={lv.index} className="level">
+          {lv.label && (
           <div className="level__head">
             {gateOpen && levelPending.length > 0 && (
               <input
@@ -81,6 +89,7 @@ export function CourseCard({ course, progress, notices, templates, onApprove }: 
             <span className="level__label">{lv.label}</span>
             {lv.band && <span className="muted">{lv.band}</span>}
           </div>
+          )}
           <ol className="lessons">
             {lv.lessons.map((l) => (
               <li key={l.index} className="lesson">

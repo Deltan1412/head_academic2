@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TemplateSummary } from '../lib/types';
+import type { TemplateSummary, TemplateType } from '../lib/types';
 
 const MAX_LINES = 5;
 
@@ -16,29 +16,45 @@ function autosize(ta: HTMLTextAreaElement): void {
   ta.style.overflowY = needed > maxH ? 'auto' : 'hidden';
 }
 
+// Per-type copy, so the menu and the new-template form explain themselves.
+const KIND: Record<TemplateType, { label: string; none: string; hint: string; placeholder: string }> = {
+  content: {
+    label: 'Content',
+    none: 'None (house style only)',
+    hint: 'What gets built',
+    placeholder: 'Lesson structure, level/CEFR, extra requirements…',
+  },
+  design: {
+    label: 'Design',
+    none: 'None (Gamma default look)',
+    hint: 'How the deck looks',
+    placeholder: 'Palette, layout, one item per slide, word budget…\n\nOr paste a Gamma deck URL to reuse its design.',
+  },
+};
+
 interface Props {
   onSend: (content: string) => void;
   disabled?: boolean;
-  templates: TemplateSummary[];
-  activeTemplate: string | null;
-  onSelectTemplate: (slug: string | null) => void;
-  onSaveTemplate: (name: string, body: string) => Promise<unknown>;
-  onOpenMenu?: () => void; // chance to refresh the list before it shows
+  templates: Record<TemplateType, TemplateSummary[]>;
+  active: Record<TemplateType, string | null>;
+  onSelectTemplate: (type: TemplateType, slug: string | null) => void;
+  onSaveTemplate: (type: TemplateType, name: string, body: string) => Promise<unknown>;
+  onOpenMenu?: () => void; // chance to refresh the lists before they show
 }
 
-type Menu = 'closed' | 'list' | 'new';
+type Menu = { mode: 'closed' } | { mode: 'list' } | { mode: 'new'; type: TemplateType };
 
 export function Composer({
   onSend,
   disabled,
   templates,
-  activeTemplate,
+  active,
   onSelectTemplate,
   onSaveTemplate,
   onOpenMenu,
 }: Props) {
   const [value, setValue] = useState('');
-  const [menu, setMenu] = useState<Menu>('closed');
+  const [menu, setMenu] = useState<Menu>({ mode: 'closed' });
   const [name, setName] = useState('');
   const [body, setBody] = useState('');
   const [expanded, setExpanded] = useState(false);
@@ -49,8 +65,6 @@ export function Composer({
     if (taRef.current) autosize(taRef.current);
   }, [value, expanded]);
 
-  const active = templates.find((t) => t.slug === activeTemplate);
-
   const submit = useCallback(() => {
     const text = value.trim();
     if (!text) return;
@@ -59,28 +73,83 @@ export function Composer({
     setExpanded(false);
   }, [value, onSend]);
 
+  const close = () => setMenu({ mode: 'closed' });
+
   const openMenu = () => {
     onOpenMenu?.();
-    setMenu('list');
+    setMenu({ mode: 'list' });
   };
 
-  const saveNew = async () => {
+  const saveNew = async (type: TemplateType) => {
     if (!name.trim()) return;
-    const t = (await onSaveTemplate(name.trim(), body)) as TemplateSummary;
-    if (t?.slug) onSelectTemplate(t.slug); // apply it right away
+    const t = (await onSaveTemplate(type, name.trim(), body)) as TemplateSummary;
+    if (t?.slug) onSelectTemplate(type, t.slug); // apply it right away
     setName('');
     setBody('');
-    setMenu('closed');
+    close();
+  };
+
+  // One section per type — pick at most one from each.
+  const section = (type: TemplateType) => {
+    const k = KIND[type];
+    return (
+      <div key={type}>
+        <div className="composer__menu-head">
+          {k.label} <span className="muted">· {k.hint}</span>
+        </div>
+        <button
+          className={`composer__menu-item${!active[type] ? ' is-active' : ''}`}
+          onClick={() => {
+            onSelectTemplate(type, null);
+            close();
+          }}
+        >
+          {k.none}
+        </button>
+        {templates[type].map((t) => (
+          <button
+            key={t.slug}
+            className={`composer__menu-item${t.slug === active[type] ? ' is-active' : ''}`}
+            onClick={() => {
+              onSelectTemplate(type, t.slug);
+              close();
+            }}
+          >
+            {t.name}
+          </button>
+        ))}
+        <button className="composer__menu-item muted" onClick={() => setMenu({ mode: 'new', type })}>
+          + New {k.label.toLowerCase()} template…
+        </button>
+      </div>
+    );
+  };
+
+  const chip = (type: TemplateType) => {
+    const t = templates[type].find((x) => x.slug === active[type]);
+    if (!t) return null;
+    return (
+      <div className="composer__chip" title={`Active ${type} template for this chat`}>
+        <span>
+          {KIND[type].label}: {t.name}
+        </span>
+        <button
+          className="composer__chip-x"
+          onClick={() => onSelectTemplate(type, null)}
+          aria-label={`Clear ${type} template`}
+        >
+          ×
+        </button>
+      </div>
+    );
   };
 
   return (
     <div className="composer">
-      {active && (
-        <div className="composer__chip" title="Active output profile for this chat">
-          <span>Profile: {active.name}</span>
-          <button className="composer__chip-x" onClick={() => onSelectTemplate(null)} aria-label="Clear profile">
-            ×
-          </button>
+      {(active.content || active.design) && (
+        <div className="composer__chips">
+          {chip('content')}
+          {chip('design')}
         </div>
       )}
 
@@ -88,49 +157,26 @@ export function Composer({
         <div className="composer__plus-wrap">
           <button
             className="composer__plus"
-            onClick={() => (menu === 'closed' ? openMenu() : setMenu('closed'))}
-            title="Output profile (template)"
-            aria-label="Output profile"
+            onClick={() => (menu.mode === 'closed' ? openMenu() : close())}
+            title="Content and design templates"
+            aria-label="Templates"
           >
             +
           </button>
 
-          {menu !== 'closed' && <div className="composer__backdrop" onClick={() => setMenu('closed')} />}
+          {menu.mode !== 'closed' && <div className="composer__backdrop" onClick={close} />}
 
-          {menu === 'list' && (
+          {menu.mode === 'list' && (
             <div className="composer__menu">
-              <div className="composer__menu-head">Output profile</div>
-              <button
-                className={`composer__menu-item${!activeTemplate ? ' is-active' : ''}`}
-                onClick={() => {
-                  onSelectTemplate(null);
-                  setMenu('closed');
-                }}
-              >
-                None (house style only)
-              </button>
-              {templates.map((t) => (
-                <button
-                  key={t.slug}
-                  className={`composer__menu-item${t.slug === activeTemplate ? ' is-active' : ''}`}
-                  onClick={() => {
-                    onSelectTemplate(t.slug);
-                    setMenu('closed');
-                  }}
-                >
-                  {t.name}
-                </button>
-              ))}
+              {section('content')}
               <div className="composer__menu-sep" />
-              <button className="composer__menu-item" onClick={() => setMenu('new')}>
-                + New template…
-              </button>
+              {section('design')}
             </div>
           )}
 
-          {menu === 'new' && (
+          {menu.mode === 'new' && (
             <div className="composer__menu composer__menu--form">
-              <div className="composer__menu-head">New template</div>
+              <div className="composer__menu-head">New {KIND[menu.type].label.toLowerCase()} template</div>
               <input
                 className="composer__field"
                 placeholder="Name, e.g. Survival 4-day"
@@ -140,16 +186,20 @@ export function Composer({
               />
               <textarea
                 className="composer__field composer__field--area"
-                placeholder={'Structure, level, requirements, slide design…'}
+                placeholder={KIND[menu.type].placeholder}
                 value={body}
                 rows={6}
                 onChange={(e) => setBody(e.target.value)}
               />
               <div className="composer__menu-actions">
-                <button className="btn btn--ghost" onClick={() => setMenu('list')}>
+                <button className="btn btn--ghost" onClick={() => setMenu({ mode: 'list' })}>
                   Back
                 </button>
-                <button className="btn" onClick={() => void saveNew()} disabled={!name.trim()}>
+                <button
+                  className="btn"
+                  onClick={() => void saveNew((menu as { type: TemplateType }).type)}
+                  disabled={!name.trim()}
+                >
                   Save
                 </button>
               </div>

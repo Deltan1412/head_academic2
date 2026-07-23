@@ -2,7 +2,7 @@
 // (in the same render as the click) and then persists; on failure it re-syncs from
 // the server. Components read this and hold no logic.
 import { useCallback, useEffect, useState } from 'react';
-import type { Session, SessionSummary } from '../lib/types';
+import type { Session, SessionSummary, TemplateType } from '../lib/types';
 import * as sessionsApi from '../api/sessions';
 import * as templatesApi from '../api/templates';
 
@@ -10,7 +10,7 @@ const toSummary = (s: Session): SessionSummary => ({
   id: s.id,
   title: s.title,
   courseSlug: s.courseSlug,
-  activeTemplate: s.activeTemplate,
+  templates: s.templates,
   createdAt: s.createdAt,
   updatedAt: s.updatedAt,
 });
@@ -69,10 +69,12 @@ export function useSessions() {
   );
 
   const setTemplate = useCallback(
-    async (id: string, slug: string | null) => {
-      setSessions((list) => list.map((s) => (s.id === id ? { ...s, activeTemplate: slug } : s))); // instant
+    async (id: string, type: TemplateType, slug: string | null) => {
+      setSessions((list) =>
+        list.map((s) => (s.id === id ? { ...s, templates: { ...s.templates, [type]: slug } } : s)),
+      ); // instant
       try {
-        await templatesApi.setSessionTemplate(id, slug);
+        await templatesApi.setSessionTemplate(id, type, slug);
       } catch {
         await refresh();
       }

@@ -20,11 +20,16 @@ export interface Message {
   createdAt: string;
 }
 
+// Two kinds of template: `content` steers WHAT the agent builds, `design` steers how
+// the deck LOOKS. Both live under vault/templates/<type>/.
+export type TemplateType = 'content' | 'design';
+
 export interface SessionSummary {
   id: string;
   title: string;
   courseSlug: string | null;
-  activeTemplate: string | null; // slug of the output profile steering this chat, if any
+  // Slugs of the templates steering this chat — at most one of each type.
+  templates: { content: string | null; design: string | null };
   createdAt: string;
   updatedAt: string;
 }
@@ -45,7 +50,8 @@ export interface LessonPlan {
   gammaUrl: string | null;
 }
 
-// A level (her difficulty tier) inside a course. Groups lessons; carries the CEFR band.
+// A level (her difficulty tier) inside a course. Purely a folder for lessons; carries
+// the CEFR band. Optional — a course can hold lessons directly instead.
 export interface LevelPlan {
   index: number; // 1-based, order within the course
   label: string; // her label, e.g. "Level 4"
@@ -54,13 +60,15 @@ export interface LevelPlan {
   lessons: LessonPlan[];
 }
 
-// plan.json — the machine-readable spine of a course (pathway). course.md is the human copy.
-// Structure is pathway -> level -> lesson.
+// plan.json — the machine-readable spine of a course. course.md is the human copy.
+// A course is just a folder of lessons: they can hang off it directly (`lessons`),
+// sit inside levels (`levels`), or both. Levels are optional and decided in the chat.
 export interface CoursePlan {
   slug: string;
   title: string;
   status: CourseStatus;
   template: string | null; // slug of the output profile it was created with (provenance)
+  lessons: LessonPlan[]; // lessons directly under the course, no level
   levels: LevelPlan[];
   createdAt: string;
   updatedAt: string;

@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import type { CoursePlan, LessonPlan, Message, Session, SessionSummary } from '../types.js';
+import type { CoursePlan, LessonPlan, Message, Session, SessionSummary, TemplateType } from '../types.js';
 
 const SESSIONS_DIR = path.join(config.vaultDir, '.sessions');
 const COURSES_DIR = path.join(config.vaultDir, 'courses');
@@ -49,7 +49,7 @@ export async function createSession(title?: string): Promise<Session> {
     id: id(),
     title: title?.trim() || 'New chat',
     courseSlug: null,
-    activeTemplate: null,
+    templates: { content: null, design: null },
     createdAt: t,
     updatedAt: t,
     messages: [],
@@ -58,8 +58,18 @@ export async function createSession(title?: string): Promise<Session> {
   return session;
 }
 
+// Sessions written before templates were split into content/design carry a flat
+// `activeTemplate` slug. Fold it into the map on read so nothing downstream branches.
+function normalizeSession<T extends Session | SessionSummary>(s: T): T {
+  const legacy = (s as { activeTemplate?: string | null }).activeTemplate ?? null;
+  s.templates = { content: s.templates?.content ?? legacy, design: s.templates?.design ?? null };
+  delete (s as { activeTemplate?: unknown }).activeTemplate;
+  return s;
+}
+
 export async function getSession(sessionId: string): Promise<Session | null> {
-  return readJson<Session>(sessionFile(sessionId));
+  const session = await readJson<Session>(sessionFile(sessionId));
+  return session && normalizeSession(session);
 }
 
 export async function listSessions(): Promise<SessionSummary[]> {
@@ -72,7 +82,7 @@ export async function listSessions(): Promise<SessionSummary[]> {
     if (s) sessions.push(s);
   }
   sessions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  return sessions.map(({ messages, ...summary }) => summary);
+  return sessions.map(({ messages, ...summary }) => normalizeSession(summary));
 }
 
 export async function deleteSession(sessionId: string): Promise<void> {
@@ -108,10 +118,14 @@ export async function renameSession(sessionId: string, title: string): Promise<S
   return session;
 }
 
-export async function setActiveTemplate(sessionId: string, slug: string | null): Promise<Session | null> {
+export async function setActiveTemplate(
+  sessionId: string,
+  type: TemplateType,
+  slug: string | null,
+): Promise<Session | null> {
   const session = await getSession(sessionId);
   if (!session) return null;
-  session.activeTemplate = slug;
+  session.templates[type] = slug;
   session.updatedAt = now();
   await writeJson(sessionFile(sessionId), session);
   return session;
@@ -135,17 +149,17 @@ function planFile(slug: string): string {
   return path.join(courseDir(slug), 'plan.json');
 }
 
-// Migrate an old flat plan (top-level level/band + lessons[]) into the nested
-// pathway -> level -> lesson shape, so courses written before the refactor still load.
-function normalizePlan(raw: any): CoursePlan {
-  if (raw && !raw.levels && Array.isArray(raw.lessons)) {
-    raw.levels = [
-      { index: 1, label: raw.level ?? 'Level 1', band: raw.band ?? '', objective: '', lessons: raw.lessons },
-    ];
+// Fill in the shape old plans predate. A pre-nesting plan kept its lessons flat next to a
+// top-level level/band: keep that label by wrapping them in a level. Label-less flat plans
+// just stay flat — lessons directly under the course is a valid shape now.
+export function normalizePlan(raw: any): CoursePlan {
+  if (raw && !raw.levels && Array.isArray(raw.lessons) && raw.level) {
+    raw.levels = [{ index: 1, label: raw.level, band: raw.band ?? '', objective: '', lessons: raw.lessons }];
+    raw.lessons = [];
   }
-  delete raw.lessons;
   delete raw.level;
   delete raw.band;
+  raw.lessons ??= [];
   raw.levels ??= [];
   raw.template ??= null;
   return raw as CoursePlan;
@@ -156,10 +170,10 @@ export async function getPlan(slug: string): Promise<CoursePlan | null> {
   return raw ? normalizePlan(raw) : null;
 }
 
-// ---- Plan helpers (lessons live nested under levels) --------------------
+// ---- Plan helpers (lessons sit under the course, under a level, or both) ----
 
 export function allLessons(plan: CoursePlan): LessonPlan[] {
-  return plan.levels.flatMap((lv) => lv.lessons);
+  return [...plan.lessons, ...plan.levels.flatMap((lv) => lv.lessons)];
 }
 
 export function findLesson(plan: CoursePlan, index: number): LessonPlan | undefined {

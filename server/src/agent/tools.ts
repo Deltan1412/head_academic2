@@ -74,16 +74,20 @@ export function buildToolServer(ctx: ToolContext) {
       ),
       tool(
         'save_template',
-        'Save a reusable output profile (template) the teacher can select later to steer a new course. ' +
-          'Bundle whatever she wants applied: lesson structure, level/CEFR, extra requirements, slide-design ' +
-          'style. Body is freeform markdown; use short labelled sections. Re-saving the same name edits it.',
+        'Save a reusable template the teacher can select later from the + menu. Two types: ' +
+          '"content" steers WHAT gets built (lesson structure, level/CEFR, extra requirements); ' +
+          '"design" steers how the DECK LOOKS (palette, layout, text budget per slide). ' +
+          'Body is freeform markdown; use short labelled sections. Re-saving the same name edits it.',
         {
+          type: z
+            .enum(['content', 'design'])
+            .describe('"content" for course structure, "design" for slide look'),
           name: z.string().describe('short human name, e.g. "Survival 4-day"'),
-          body: z.string().describe('freeform markdown: the profile content, no frontmatter'),
+          body: z.string().describe('freeform markdown: the template content, no frontmatter'),
         },
-        safe(async ({ name, body }) => {
-          const t = await saveTemplate(name, body);
-          return `Saved template "${t.name}" (${t.slug}). She can select it from the + menu to apply it.`;
+        safe(async ({ type, name, body }) => {
+          const t = await saveTemplate(type, name, body);
+          return `Saved ${type} template "${t.name}" (${t.slug}). She can select it from the + menu to apply it.`;
         }),
       ),
       tool(
@@ -136,8 +140,11 @@ export function buildToolServer(ctx: ToolContext) {
         {
           slug: z.string().describe('kebab-case; must match the courses/<slug>/ folder you wrote course.md into'),
           title: z.string(),
-          level: z.string().describe("the teacher's level label, e.g. \"Level 4\""),
-          band: z.string().describe('CEFR band, e.g. "A2+ to B1-"'),
+          level: z
+            .string()
+            .optional()
+            .describe("her level label, e.g. \"Level 4\" — OMIT unless she asked for levels; without it the lessons sit directly under the course"),
+          band: z.string().optional().describe('CEFR band, e.g. "A2+ to B1-"'),
           lessons: z
             .array(
               z.object({
@@ -159,15 +166,17 @@ export function buildToolServer(ctx: ToolContext) {
             deckStatus: 'pending',
             gammaUrl: null,
           }));
-          // The chat proposal makes a single-level course; she can split it into more
-          // levels later from the management view.
-          const level: LevelPlan = { index: 1, label: args.level, band: args.band, objective: '', lessons };
+          // A level is just an optional folder: she gets one only if she asked for it.
+          const level: LevelPlan | null = args.level
+            ? { index: 1, label: args.level, band: args.band ?? '', objective: '', lessons }
+            : null;
           const plan: CoursePlan = {
             slug: args.slug,
             title: args.title,
             status: 'awaiting_approval',
             template: null, // stamped with the session's active profile in chat.ts
-            levels: [level],
+            lessons: level ? [] : lessons,
+            levels: level ? [level] : [],
             createdAt: nowIso,
             updatedAt: nowIso,
           };

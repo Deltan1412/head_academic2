@@ -7,7 +7,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../config.js';
-import { courseDir, getPlan } from './store.js';
+import { allLessons, courseDir, getPlan } from './store.js';
 
 const COURSES_DIR = path.join(config.vaultDir, 'courses');
 const OVERRIDES_FILE = path.join(config.vaultDir, '.materials.json');
@@ -73,7 +73,7 @@ export async function listMaterials(): Promise<Material[]> {
       const auto = slides >= MIN_SLIDES;
       // A lesson file carries its deck link in plan.json; course.md never has one.
       const index = Number(name.match(/^lesson-(\d+)\.md$/)?.[1]);
-      const lesson = plan?.levels.flatMap((lv) => lv.lessons).find((l) => l.index === index);
+      const lesson = plan && allLessons(plan).find((l) => l.index === index);
 
       materials.push({
         id: materialId(slug, name),

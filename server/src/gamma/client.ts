@@ -3,7 +3,7 @@
 import { config } from '../config.js';
 import { log } from '../log.js';
 
-const BASE = 'https://public-api.gamma.app/v1.0/generations';
+const API = 'https://public-api.gamma.app/v1.0';
 const POLL_INTERVAL_MS = 4000;
 const POLL_TIMEOUT_MS = 180_000;
 
@@ -14,6 +14,7 @@ export interface GammaResult {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const headers = () => ({ 'Content-Type': 'application/json', 'X-API-KEY': config.gammaApiKey! });
 
 export function gammaConfigured(): boolean {
   return Boolean(config.gammaApiKey);
@@ -24,52 +25,103 @@ export async function createDeck(opts: {
   inputText: string;
   title: string;
   numCards?: number;
+  themeName?: string; // Gamma theme named by a slide-design template, if any
 }): Promise<GammaResult> {
-  if (config.gammaDryRun) {
-    // Exercise the whole path without spending a credit: log what WOULD be sent.
-    log('gamma-dry-run', {
-      title: opts.title,
-      numCards: opts.numCards,
-      chars: opts.inputText.length,
-      preview: opts.inputText.slice(0, 200),
-    });
-    return { ok: true, gammaUrl: 'https://gamma.app/docs/DRY-RUN-no-credit-spent', error: null };
-  }
-  if (!config.gammaApiKey) {
-    return { ok: false, gammaUrl: null, error: 'Gamma API key not configured' };
-  }
+  if (config.gammaDryRun) return dryRun({ title: opts.title, numCards: opts.numCards, text: opts.inputText });
+  if (!config.gammaApiKey) return { ok: false, gammaUrl: null, error: 'Gamma API key not configured' };
+  // v1.0 addresses themes by id, not name, so resolve what the design note calls it.
+  const themeId = opts.themeName ? await resolveThemeId(opts.themeName) : null;
+  return generate('/generations', opts.title, {
+    inputText: opts.inputText,
+    format: 'presentation',
+    textMode: 'generate',
+    title: opts.title,
+    ...(opts.numCards ? { numCards: opts.numCards } : {}),
+    ...(themeId ? { themeId } : {}),
+  });
+}
+
+// Reuse a deck the teacher built by hand in Gamma: keep its design (theme, card layout,
+// image source), swap in new content. `templateRef` is that deck's URL or id.
+// Gamma requires the source file to hold exactly one page — a normal presentation does.
+export async function createDeckFromTemplate(opts: {
+  templateRef: string;
+  inputText: string;
+  title: string;
+}): Promise<GammaResult> {
+  const gammaId = gammaDocId(opts.templateRef);
+  if (!gammaId) return { ok: false, gammaUrl: null, error: `no Gamma id in "${opts.templateRef}"` };
+  if (config.gammaDryRun) return dryRun({ title: opts.title, gammaId, text: opts.inputText });
+  if (!config.gammaApiKey) return { ok: false, gammaUrl: null, error: 'Gamma API key not configured' };
+  // from-template inherits structure and image source but falls back to the workspace
+  // default theme, so carry the source deck's theme across explicitly.
+  const themeId = await readGammaThemeId(gammaId);
+  return generate('/generations/from-template', opts.title, {
+    gammaId,
+    title: opts.title,
+    prompt:
+      'Keep this template gamma\'s design, layout and slide structure exactly. Replace all ' +
+      `text content with the material below, adding or removing cards only as it requires.\n\n${opts.inputText}`,
+    ...(themeId ? { themeId } : {}),
+  });
+}
+
+// `https://gamma.app/docs/Some-Title-abc123xyz?mode=doc` -> `abc123xyz`. A bare id passes through.
+export function gammaDocId(urlOrId: string): string {
+  const last = urlOrId.trim().replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop() ?? '';
+  // ponytail: the doc id is the trailing hyphen-delimited token of the slug. If Gamma ever
+  // issues ids containing hyphens, take the whole last segment instead.
+  return last.includes('-') ? last.slice(last.lastIndexOf('-') + 1) : last;
+}
+
+// Shared tail: submit, poll, log. Both create paths return the same generationId envelope.
+async function generate(path: string, title: string, body: unknown): Promise<GammaResult> {
   try {
-    const created = await fetch(BASE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-API-KEY': config.gammaApiKey },
-      body: JSON.stringify({
-        inputText: opts.inputText,
-        format: 'presentation',
-        textMode: 'generate',
-        title: opts.title,
-        ...(opts.numCards ? { numCards: opts.numCards } : {}),
-      }),
-    });
+    const created = await fetch(`${API}${path}`, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
     if (!created.ok) {
       return { ok: false, gammaUrl: null, error: `create failed: ${created.status} ${await created.text()}` };
     }
     const { generationId } = (await created.json()) as { generationId?: string };
     if (!generationId) return { ok: false, gammaUrl: null, error: 'no generationId returned' };
     const result = await poll(generationId);
-    log('gamma', { title: opts.title, generationId, ok: result.ok, gammaUrl: result.gammaUrl, error: result.error });
+    log('gamma', { title, path, generationId, ok: result.ok, gammaUrl: result.gammaUrl, error: result.error });
     return result;
   } catch (err: any) {
     const error = err?.message ?? String(err);
-    log('gamma', { title: opts.title, ok: false, error });
+    log('gamma', { title, path, ok: false, error });
     return { ok: false, gammaUrl: null, error };
   }
+}
+
+// Theme of an existing gamma. Best-effort — a miss just means the workspace default.
+async function readGammaThemeId(gammaId: string): Promise<string | null> {
+  const res = await fetch(`${API}/gammas/${gammaId}`, { headers: headers() }).catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => ({}))) as { themeId?: string | null };
+  return body.themeId ?? null;
+}
+
+// Design notes name their theme in plain English; v1.0 wants the id.
+async function resolveThemeId(name: string): Promise<string | null> {
+  const url = `${API}/themes?limit=50&query=${encodeURIComponent(name)}`;
+  const res = await fetch(url, { headers: headers() }).catch(() => null);
+  if (!res?.ok) return null;
+  const { data } = (await res.json().catch(() => ({}))) as { data?: { id: string; name: string }[] };
+  return (data?.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? data?.[0])?.id ?? null;
+}
+
+// Exercise the whole path without spending a credit: log what WOULD be sent.
+function dryRun(what: Record<string, unknown> & { text: string }): GammaResult {
+  const { text, ...rest } = what;
+  log('gamma-dry-run', { ...rest, chars: text.length, preview: text.slice(0, 200) });
+  return { ok: true, gammaUrl: 'https://gamma.app/docs/DRY-RUN-no-credit-spent', error: null };
 }
 
 async function poll(generationId: string): Promise<GammaResult> {
   const deadline = Date.now() + POLL_TIMEOUT_MS;
   while (Date.now() < deadline) {
     await sleep(POLL_INTERVAL_MS);
-    const res = await fetch(`${BASE}/${generationId}`, {
+    const res = await fetch(`${API}/generations/${generationId}`, {
       headers: { 'X-API-KEY': config.gammaApiKey! },
     });
     // Retry only what can actually recover. A 4xx (bad key, unknown generation) never will,

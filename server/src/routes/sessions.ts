@@ -8,6 +8,7 @@ import {
   renameSession,
   setActiveTemplate,
 } from '../vault/store.js';
+import { isTemplateType } from '../vault/templates.js';
 import { handleUserMessage } from '../services/chat.js';
 
 export const sessionsRouter = Router();
@@ -36,13 +37,15 @@ sessionsRouter.patch('/:id', async (req, res) => {
   res.json(session);
 });
 
-// Set (or clear, with slug: null) the active output profile for this chat.
-sessionsRouter.put('/:id/template', async (req, res) => {
+// Set (or clear, with slug: null) this chat's content or design template.
+sessionsRouter.put('/:id/templates/:type', async (req, res) => {
+  const { type } = req.params;
+  if (!isTemplateType(type)) return res.status(404).json({ message: 'unknown template type' });
   const slug = req.body?.slug;
   if (slug !== null && typeof slug !== 'string') {
     return res.status(400).json({ message: 'slug must be a string or null' });
   }
-  const session = await setActiveTemplate(req.params.id, slug || null);
+  const session = await setActiveTemplate(req.params.id, type, slug || null);
   if (!session) return res.status(404).json({ message: 'session not found' });
   res.json(session);
 });

@@ -27,7 +27,8 @@ export default function App() {
   const { sessions, currentId, setCurrentId, refresh, create, remove, rename, setTemplate } = useSessions();
   const chat = useChat(currentId);
   const models = useModels();
-  const templates = useTemplates();
+  const content = useTemplates('content');
+  const design = useTemplates('design');
   const current = sessions.find((s) => s.id === currentId);
 
   // The server auto-titles a session from its first message, but only the reply carries
@@ -76,17 +77,20 @@ export default function App() {
               course={chat.course}
               progress={chat.progress}
               notices={chat.notices}
-              templates={templates.templates}
+              templates={content.templates}
               onApprove={chat.approve}
             />
             <Composer
               onSend={chat.send}
               disabled={chat.thinking}
-              templates={templates.templates}
-              activeTemplate={current?.activeTemplate ?? null}
-              onSelectTemplate={(slug) => currentId && void setTemplate(currentId, slug)}
-              onSaveTemplate={templates.save}
-              onOpenMenu={() => void templates.refresh()}
+              templates={{ content: content.templates, design: design.templates }}
+              active={current?.templates ?? { content: null, design: null }}
+              onSelectTemplate={(type, slug) => currentId && void setTemplate(currentId, type, slug)}
+              onSaveTemplate={(type, name, body) => (type === 'design' ? design : content).save(name, body)}
+              onOpenMenu={() => {
+                void content.refresh();
+                void design.refresh();
+              }}
             />
           </>
         ) : (
