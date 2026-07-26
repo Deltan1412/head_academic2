@@ -36,6 +36,7 @@ export async function createDeck(opts: {
     format: 'presentation',
     textMode: 'generate',
     title: opts.title,
+    cardOptions: { dimensions: '16x9' }, // classic 16:9, not Gamma's default fluid
     ...(opts.numCards ? { numCards: opts.numCards } : {}),
     ...(themeId ? { themeId } : {}),
   });
