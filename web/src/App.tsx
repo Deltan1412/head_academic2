@@ -10,8 +10,8 @@ import { Composer } from './components/Composer';
 import { MaterialsPanel } from './components/MaterialsPanel';
 import { ModelPicker } from './components/ModelPicker';
 
-// Two pages, so the browser's own history/back button is the router. #/materials is the
-// material panel; anything else is the chat.
+// The URL hash is the router: `#/c/<id>` selects a chat, and a trailing `/materials`
+// (`#/materials` or `#/c/<id>/materials`) opens the materials overlay on top of it.
 function useHashRoute(): string {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
@@ -30,6 +30,11 @@ export default function App() {
   const content = useTemplates('content');
   const design = useTemplates('design');
   const current = sessions.find((s) => s.id === currentId);
+  // Passages quoted out of the transcript, on their way to the composer. The counter is the
+  // signal — the same text added twice must still register as two additions.
+  const [quote, setQuote] = useState<{ text: string; n: number } | null>(null);
+  const showMaterials = route.endsWith('/materials');
+  const materialsHref = currentId ? `#/c/${encodeURIComponent(currentId)}/materials` : '#/materials';
 
   // The server auto-titles a session from its first message, but only the reply carries
   // that back — pull it in once the first turn lands so the sidebar updates live.
@@ -51,7 +56,7 @@ export default function App() {
         onRename={(id, title) => void rename(id, title)}
         footer={
           <>
-            <a className="btn btn--ghost btn--small manage-btn" href="#/materials">
+            <a className="btn btn--ghost btn--small manage-btn" href={materialsHref}>
               Course material
             </a>
             <ModelPicker
@@ -79,14 +84,19 @@ export default function App() {
               notices={chat.notices}
               templates={content.templates}
               onApprove={chat.approve}
+              onEdit={(id, text) => void chat.edit(id, text)}
+              onSwitchVersion={(id) => void chat.switchVersion(id)}
+              onQuote={(text) => setQuote((q) => ({ text, n: (q?.n ?? 0) + 1 }))}
             />
             <Composer
               onSend={chat.send}
+              onCancel={chat.cancel}
               disabled={chat.thinking}
               templates={{ content: content.templates, design: design.templates }}
               active={current?.templates ?? { content: null, design: null }}
               onSelectTemplate={(type, slug) => currentId && void setTemplate(currentId, type, slug)}
               onSaveTemplate={(type, name, body) => (type === 'design' ? design : content).save(name, body)}
+              quote={quote ?? undefined}
               onOpenMenu={() => {
                 void content.refresh();
                 void design.refresh();
@@ -104,7 +114,16 @@ export default function App() {
         )}
       </main>
 
-      {route === '#/materials' && <MaterialsPanel onClose={() => (window.location.hash = '')} />}
+      {showMaterials && (
+        <MaterialsPanel
+          onClose={() => (window.location.hash = currentId ? `#/c/${encodeURIComponent(currentId)}` : '')}
+          sessions={sessions}
+          onOpenChat={(id) => {
+            void refresh(); // the chat was just created — get it into the sidebar
+            setCurrentId(id); // writes the hash, which also closes this panel
+          }}
+        />
+      )}
     </div>
   );
 }

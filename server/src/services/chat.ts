@@ -1,7 +1,17 @@
 // Chat service: one user message -> a streamed agent turn -> optional course proposal.
 // Fire-and-forget from the route; all output reaches the client over the SSE bus.
 import { runChatTurn, runLessonWriter } from '../agent/runner.js';
-import { allLessons, appendMessage, findLesson, getPlan, getSession, linkCourse, savePlan } from '../vault/store.js';
+import {
+  allLessons,
+  appendMessage,
+  editMessage,
+  findLesson,
+  getPlan,
+  getSession,
+  linkCourse,
+  savePlan,
+  thread,
+} from '../vault/store.js';
 import { renderTemplate } from '../vault/templates.js';
 import { pushToGamma } from './deck.js';
 import { bus } from '../stream/bus.js';
@@ -88,22 +98,72 @@ async function writeLesson(
   }
 }
 
-export async function handleUserMessage(sessionId: string, content: string): Promise<void> {
-  const session = await getSession(sessionId);
-  if (!session) return;
+// One in-flight chat turn per session, so /cancel has something to pull the plug on.
+const inflight = new Map<string, AbortController>();
 
+export function cancelTurn(sessionId: string): boolean {
+  const controller = inflight.get(sessionId);
+  if (!controller) return false;
+  inflight.delete(sessionId);
+  controller.abort();
+  return true;
+}
+
+// A new user turn: persist it at the head of the active branch, then answer it.
+export async function handleUserMessage(sessionId: string, content: string): Promise<void> {
+  if (!(await getSession(sessionId))) return;
+  cancelTurn(sessionId); // a new message supersedes whatever is still running
   // Persist + echo the user's turn so the client gets its canonical id/timestamp.
   const userMsg = await appendMessage(sessionId, 'user', content);
   bus.publish(sessionId, { type: 'message', message: userMsg });
+  await runTurn(sessionId);
+}
+
+// Re-word a past message and answer it again. The old wording and its replies stay in the
+// pool as a sibling branch, so nothing she has already been given is destroyed.
+export async function handleEditMessage(sessionId: string, messageId: string, content: string): Promise<boolean> {
+  if (!(await getSession(sessionId))) return false;
+  cancelTurn(sessionId); // editing supersedes whatever the old wording was still doing
+  const edit = await editMessage(sessionId, messageId, content);
+  if (!edit) return false;
+
+  // The conversation no longer contains the turn that proposed this course, so the card
+  // in the chat would be showing a plan from a branch she just left.
+  // ponytail: timestamp heuristic; switching BACK to that branch does not re-link. Upgrade
+  // path is to stamp the slug on the proposing message and read it off the thread.
+  const session = (await getSession(sessionId))!;
+  if (session.courseSlug) {
+    const plan = await getPlan(session.courseSlug);
+    if (plan && plan.createdAt > edit.original.createdAt) await linkCourse(sessionId, null);
+  }
+
+  log('chat_edit', { sessionId, messageId, content });
+  // Detached like the send path: the route answers with the reverted thread right away and
+  // the reply streams in over SSE. Awaiting here would hold the response open for the turn.
+  void runTurn(sessionId);
+  return true;
+}
+
+// Answer whatever user message currently sits at the head of the branch. Both entry points
+// funnel here, so send and edit cannot drift apart.
+async function runTurn(sessionId: string): Promise<void> {
+  const session = (await getSession(sessionId))!;
+  const history = thread(session);
+  const userMsg = history.pop(); // the turn being answered; the rest is context
+  if (userMsg?.role !== 'user') return;
+
+  const abortController = new AbortController();
+  inflight.set(sessionId, abortController);
   bus.publish(sessionId, { type: 'stage', status: 'thinking' });
-  log('chat', { sessionId, role: 'user', content });
+  log('chat', { sessionId, role: 'user', content: userMsg.content });
 
   try {
     const profile = session.templates.content ? await renderTemplate(session.templates.content) : undefined;
     const { text, proposed } = await runChatTurn({
-      history: session.messages, // history BEFORE this turn
-      userMessage: content,
+      history, // the active branch BEFORE this turn
+      userMessage: userMsg.content,
       profile,
+      abortController,
       onToken: (t) => bus.publish(sessionId, { type: 'token', text: t }),
       onActivity: (t) => bus.publish(sessionId, { type: 'activity', text: t }),
       // Deliberately not awaited: the turn finishes now, the link lands later.
@@ -126,9 +186,18 @@ export async function handleUserMessage(sessionId: string, content: string): Pro
       log('proposal', { sessionId, slug: proposed.slug, title: proposed.title, lessons: lessonCount });
     }
   } catch (err: any) {
-    log('chat_error', { sessionId, message: err?.message ?? String(err) });
-    bus.publish(sessionId, { type: 'error', message: err?.message ?? String(err), fatal: true });
+    // A cancelled turn aborts mid-stream: that is the teacher's own doing, not an error,
+    // and nothing gets persisted so her prompt can go back in the box untouched.
+    if (abortController.signal.aborted) {
+      log('chat_cancelled', { sessionId });
+    } else {
+      log('chat_error', { sessionId, message: err?.message ?? String(err) });
+      bus.publish(sessionId, { type: 'error', message: err?.message ?? String(err), fatal: true });
+    }
   } finally {
-    bus.publish(sessionId, { type: 'stage', status: 'idle' });
+    // If a newer turn already took over, its "thinking" stage must stand — don't idle it out.
+    const current = inflight.get(sessionId);
+    if (current === abortController) inflight.delete(sessionId);
+    if (!current || current === abortController) bus.publish(sessionId, { type: 'stage', status: 'idle' });
   }
 }

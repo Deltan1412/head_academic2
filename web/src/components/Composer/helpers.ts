@@ -23,6 +23,16 @@ export function autosize(ta: HTMLTextAreaElement): void {
   ta.style.overflowY = needed > maxH ? 'auto' : 'hidden';
 }
 
+// Fold a quoted selection into the draft: markdown blockquote, then a blank line to type in.
+export function appendQuote(draft: string, text: string): string {
+  const q = text
+    .trim()
+    .split('\n')
+    .map((l) => `> ${l}`)
+    .join('\n');
+  return (draft.trim() ? `${draft.replace(/\n+$/, '')}\n\n` : '') + q + '\n\n';
+}
+
 // Per-type copy, so the menu and the new-template form explain themselves.
 export const KIND: Record<TemplateType, { label: string; none: string; hint: string; placeholder: string }> = {
   content: {
@@ -41,10 +51,14 @@ export const KIND: Record<TemplateType, { label: string; none: string; hint: str
 
 export interface Props {
   onSend: (content: string) => void;
+  // Cancels the running turn and resolves with the prompt to restore in the box.
+  onCancel: () => Promise<string | null>;
   disabled?: boolean;
   templates: Record<TemplateType, TemplateSummary[]>;
   active: Record<TemplateType, string | null>;
   onSelectTemplate: (type: TemplateType, slug: string | null) => void;
   onSaveTemplate: (type: TemplateType, name: string, body: string) => Promise<unknown>;
   onOpenMenu?: () => void; // chance to refresh the lists before they show
+  // A passage quoted out of the transcript; `n` bumps per click so the same text can be added twice.
+  quote?: { text: string; n: number };
 }

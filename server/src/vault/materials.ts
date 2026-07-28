@@ -48,6 +48,16 @@ export async function setReady(slug: string, name: string, ready: boolean): Prom
   await fs.writeFile(OVERRIDES_FILE, JSON.stringify(overrides, null, 2), 'utf8');
 }
 
+// Drop the overrides for a deleted course (no `name`) or a single deleted file. Left behind,
+// they'd silently resurrect as someone else's "ready" if that slug/index is ever reused.
+export async function clearReady(slug: string, name?: string): Promise<void> {
+  const overrides = await readOverrides();
+  const drop = name ? [materialId(slug, name)] : Object.keys(overrides).filter((k) => k.startsWith(`${slug}/`));
+  if (!drop.some((k) => k in overrides)) return;
+  for (const k of drop) delete overrides[k];
+  await fs.writeFile(OVERRIDES_FILE, JSON.stringify(overrides, null, 2), 'utf8');
+}
+
 export function countSlides(markdown: string): number {
   return markdown.match(SLIDE_HEADING)?.length ?? 0;
 }

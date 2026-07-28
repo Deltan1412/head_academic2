@@ -5,11 +5,17 @@ export type CourseStatus = 'draft' | 'awaiting_approval' | 'generating' | 'done'
 export type LessonStatus = 'pending' | 'generating' | 'done' | 'failed';
 export type DeckStatus = 'pending' | 'sent' | 'ready' | 'failed' | 'skipped';
 
+// Messages form a tree on the server (editing a message adds a sibling rather than
+// overwriting). The wire only ever carries the active conversation, flat; `versions` is
+// present when a message has other wordings, and drives the "‹ 1/2 ›" pager.
 export interface Message {
   id: string;
   role: Role;
   content: string;
   createdAt: string;
+  parentId: string | null;
+  versions?: string[]; // ids of every wording of this message, oldest first
+  versionIndex?: number; // which one is on screen
 }
 
 // `content` steers WHAT the agent builds, `design` steers how the deck LOOKS.
@@ -36,7 +42,8 @@ export interface Template extends TemplateSummary {
 }
 
 export interface Session extends SessionSummary {
-  messages: Message[];
+  messages: Message[]; // the active branch only — the full tree stays server-side
+  headId: string | null;
 }
 
 export interface LessonPlan {

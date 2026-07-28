@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TemplateType } from '../../lib/types';
-import { autosize, KIND, type Props } from './helpers';
+import { appendQuote, autosize, KIND, type Props } from './helpers';
 import { TemplateMenu } from './TemplateMenu';
 import { ExpandedEditor } from './ExpandedEditor';
 
 export function Composer({
   onSend,
+  onCancel,
   disabled,
   templates,
   active,
   onSelectTemplate,
   onSaveTemplate,
   onOpenMenu,
+  quote,
 }: Props) {
   const [value, setValue] = useState('');
   const [expanded, setExpanded] = useState(false);
@@ -22,13 +24,34 @@ export function Composer({
     if (taRef.current) autosize(taRef.current);
   }, [value, expanded]);
 
+  // "Add to chat" from the transcript: append the passage as a blockquote, caret after it.
+  // Keyed on the counter, not the text, so quoting the same line twice still lands twice.
+  useEffect(() => {
+    if (!quote) return;
+    const next = appendQuote(value, quote.text);
+    setValue(next);
+    taRef.current?.focus();
+    // The textarea still holds the old value this tick; move the caret once React has committed.
+    requestAnimationFrame(() => taRef.current?.setSelectionRange(next.length, next.length));
+  }, [quote?.n]);
+
+  // Fallback copy of the last prompt: the server normally hands it back on cancel, but if
+  // something else landed in the transcript first it can't, and losing her typing is not ok.
+  const lastSent = useRef('');
+
   const submit = useCallback(() => {
     const text = value.trim();
-    if (!text) return;
+    if (!text || disabled) return;
+    lastSent.current = text;
     onSend(text);
     setValue('');
     setExpanded(false);
-  }, [value, onSend]);
+  }, [value, disabled, onSend]);
+
+  const cancel = useCallback(async () => {
+    const restored = await onCancel();
+    setValue(restored ?? lastSent.current);
+  }, [onCancel]);
 
   // One pill in the chip row above the input, e.g. "Design: Cream & Rose" with an "×".
   const chip = (type: TemplateType) => {
@@ -97,10 +120,16 @@ export function Composer({
         >
           ⤢
         </button>
-        {/* The Send button at the far right */}
-        <button className="btn" onClick={submit} disabled={disabled || !value.trim()}>
-          Send
-        </button>
+        {/* The far-right button: Send normally, Cancel while a turn is running */}
+        {disabled ? (
+          <button className="btn btn--cancel" onClick={() => void cancel()} title="Stop and edit the prompt">
+            Cancel
+          </button>
+        ) : (
+          <button className="btn" onClick={submit} disabled={!value.trim()}>
+            Send
+          </button>
+        )}
       </div>
 
       {/* Expanded editor: a centered modal with a large textarea, over the whole app */}

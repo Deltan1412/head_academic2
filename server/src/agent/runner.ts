@@ -15,6 +15,7 @@ interface RunOptions {
   prompt: string;
   ctx: ToolContext;
   tag: string; // short label for the activity log, e.g. "chat" or "lesson-2"
+  abortController?: AbortController; // set to let the caller cancel the turn mid-flight
   onToken?: (text: string) => void;
   onActivity?: (text: string) => void; // same play-by-play the debug log gets, for the UI
 }
@@ -53,6 +54,7 @@ async function runQuery(opts: RunOptions): Promise<string> {
     options: {
       systemPrompt: opts.systemPrompt,
       ...(model ? { model } : {}),
+      ...(opts.abortController ? { abortController: opts.abortController } : {}),
       mcpServers: { [serverName]: server },
       allowedTools,
       settingSources: [], // don't sweep CLAUDE.md / project settings off disk
@@ -101,6 +103,7 @@ export async function runChatTurn(args: {
   history: Message[];
   userMessage: string;
   profile?: string; // active output-profile template for this session, if any
+  abortController?: AbortController;
   onToken: (text: string) => void;
   onActivity?: (text: string) => void;
   onDeckRequested?: ToolContext['onDeckRequested'];
@@ -117,6 +120,7 @@ export async function runChatTurn(args: {
     systemPrompt,
     prompt,
     tag: 'chat',
+    abortController: args.abortController,
     onToken: args.onToken,
     onActivity: args.onActivity,
     ctx: {
@@ -161,6 +165,7 @@ export async function runLessonWriter(args: {
   lessonIndex: number;
   profile?: string; // active output-profile template for this session, if any
   notes?: string; // per-lesson steer from the chat ("one slide per vocabulary word")
+  abortController?: AbortController; // set to let the caller stop the write mid-flight
   onActivity?: (text: string) => void;
 }): Promise<void> {
   const systemPrompt = await buildSystemPrompt(args.profile);
@@ -184,6 +189,7 @@ export async function runLessonWriter(args: {
     systemPrompt,
     prompt,
     tag: `lesson-${lesson.index}`,
+    abortController: args.abortController,
     onActivity: args.onActivity,
     ctx: { onProposeCourse: async () => {} }, // not used during generation
   });

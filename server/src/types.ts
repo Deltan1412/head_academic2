@@ -13,11 +13,17 @@ export type CourseStatus =
 export type LessonStatus = 'pending' | 'generating' | 'done' | 'failed';
 export type DeckStatus = 'pending' | 'sent' | 'ready' | 'failed' | 'skipped';
 
+// Messages form a tree, not a list: editing a past message adds a SIBLING (same parentId)
+// rather than overwriting, so the replies the old wording produced stay reachable.
+// `versions`/`versionIndex` are added on the way out to the client, never stored.
 export interface Message {
   id: string;
   role: Role;
   content: string;
   createdAt: string;
+  parentId: string | null; // the message this one replies to; null for the first
+  versions?: string[]; // wire only: ids of this message's siblings, oldest first
+  versionIndex?: number; // wire only: where this one sits in `versions`
 }
 
 // Two kinds of template: `content` steers WHAT the agent builds, `design` steers how
@@ -34,8 +40,11 @@ export interface SessionSummary {
   updatedAt: string;
 }
 
+// `messages` is the append-only POOL of every message across every branch — nothing is ever
+// deleted by an edit. The conversation on screen is the parent chain walked back from `headId`.
 export interface Session extends SessionSummary {
   messages: Message[];
+  headId: string | null; // last message of the active branch; null when the chat is empty
 }
 
 // One lesson inside a level. The unit of the post-approval fan-out. `index` is unique

@@ -1,7 +1,7 @@
 // The chat engine for one session: loads history, opens the SSE stream, folds every
 // event into state, and exposes send/approve. All logic lives here — components just render.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CoursePlan, LessonPlan, Message, StreamEvent } from '../lib/types';
+import type { CoursePlan, LessonPlan, Message, Session, StreamEvent } from '../lib/types';
 import { allLessons } from '../lib/types';
 import { subscribeToSession } from '../lib/sse';
 import * as sessionsApi from '../api/sessions';
@@ -39,6 +39,20 @@ export function useChat(sessionId: string | null) {
   const courseRef = useRef<CoursePlan | null>(null);
   courseRef.current = state.course;
 
+  // Which chat is on screen right now. Every adopt below re-checks it, so a slow response
+  // for a chat she has already navigated away from can never overwrite the new one.
+  const liveId = useRef(sessionId);
+  liveId.current = sessionId;
+
+  // Adopt a thread the server just handed us — the initial load, or after a cancel, an edit
+  // or a version switch. Each of those replaces the whole conversation, so the in-flight
+  // buffers (streaming text, thinking clock, activity line) must be dropped with it.
+  const adopt = useCallback(async (id: string, session: Session) => {
+    const course = session.courseSlug ? await coursesApi.getCourse(session.courseSlug).catch(() => null) : null;
+    if (liveId.current !== id) return;
+    setState((s) => ({ ...EMPTY, thoughtMs: s.thoughtMs, messages: session.messages, course }));
+  }, []);
+
   useEffect(() => {
     if (!sessionId) {
       setState(EMPTY);
@@ -48,13 +62,7 @@ export function useChat(sessionId: string | null) {
     setState(EMPTY);
 
     // Hydrate from REST, then listen live.
-    (async () => {
-      const session = await sessionsApi.getSession(sessionId);
-      if (cancelled) return;
-      const course = session.courseSlug ? await coursesApi.getCourse(session.courseSlug).catch(() => null) : null;
-      if (cancelled) return;
-      setState({ ...EMPTY, messages: session.messages, course });
-    })();
+    void sessionsApi.getSession(sessionId).then((session) => adopt(sessionId, session));
 
     const unsubscribe = subscribeToSession(sessionId, (event) => {
       if (cancelled) return;
@@ -75,6 +83,34 @@ export function useChat(sessionId: string | null) {
     [sessionId],
   );
 
+  // Stop the turn and roll the transcript back to just before it, returning the prompt
+  // text so the composer can put it back in the box for editing.
+  const cancel = useCallback(async (): Promise<string | null> => {
+    if (!sessionId) return null;
+    const { message, session } = await sessionsApi.cancelTurn(sessionId);
+    await adopt(sessionId, session);
+    return message?.content ?? null;
+  }, [sessionId, adopt]);
+
+  // Re-word a past message: the conversation reverts to it and the turn runs again. The old
+  // wording and its replies stay reachable through the version pager on the bubble.
+  const edit = useCallback(
+    async (messageId: string, content: string) => {
+      if (!sessionId) return;
+      await adopt(sessionId, await sessionsApi.editMessage(sessionId, messageId, content));
+    },
+    [sessionId, adopt],
+  );
+
+  // Flip the conversation to another wording of a message — the "‹ 1/2 ›" arrows.
+  const switchVersion = useCallback(
+    async (messageId: string) => {
+      if (!sessionId) return;
+      await adopt(sessionId, await sessionsApi.switchBranch(sessionId, messageId));
+    },
+    [sessionId, adopt],
+  );
+
   // `lessons` = the indexes she ticked; omit to generate the whole course.
   const approve = useCallback(
     async (lessons?: number[]) => {
@@ -87,7 +123,7 @@ export function useChat(sessionId: string | null) {
     [sessionId, patch],
   );
 
-  return { ...state, send, approve };
+  return { ...state, send, cancel, edit, switchVersion, approve };
 }
 
 // Replace one lesson (matched by its course-unique index) wherever it sits: directly
