@@ -1,12 +1,15 @@
 // Wraps the Claude Agent SDK query() into two operations the services use:
 //   runChatTurn     — one streamed brainstorming/chat turn (may call propose_course)
 //   runLessonWriter — one non-interactive turn that writes a single lesson file
-// Auth is the Claude subscription via ~/.claude/.credentials.json (no API key).
+// Auth is the Claude subscription via the installed CLI (config.claudeExecutable) —
+// on macOS the credentials live in the Keychain, granted to that binary. No API key.
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { buildSystemPrompt, renderTranscript } from './prompt.js';
 import { buildToolServer, type ToolContext } from './tools.js';
 import { resolveModel } from '../vault/settings.js';
 import { findLesson } from '../vault/store.js';
+import { config } from '../config.js';
+import { trackInFlight } from '../inflight.js';
 import { log } from '../log.js';
 import type { CoursePlan, Message } from '../types.js';
 
@@ -31,7 +34,11 @@ function describeTool(name: string, input: any): string {
 // Low-level single turn. Streams text deltas out via onToken, returns the full text.
 // Logs a timestamped play-by-play so a slow turn is explainable: which tools it called,
 // when it stopped thinking and started writing, and where the wall-clock actually went.
-async function runQuery(opts: RunOptions): Promise<string> {
+function runQuery(opts: RunOptions): Promise<string> {
+  return trackInFlight(() => runQueryInner(opts));
+}
+
+async function runQueryInner(opts: RunOptions): Promise<string> {
   const { server, serverName, allowedTools } = buildToolServer(opts.ctx);
   let text = '';
 
@@ -53,6 +60,7 @@ async function runQuery(opts: RunOptions): Promise<string> {
     prompt: opts.prompt,
     options: {
       systemPrompt: opts.systemPrompt,
+      ...(config.claudeExecutable ? { pathToClaudeCodeExecutable: config.claudeExecutable } : {}),
       ...(model ? { model } : {}),
       ...(opts.abortController ? { abortController: opts.abortController } : {}),
       mcpServers: { [serverName]: server },

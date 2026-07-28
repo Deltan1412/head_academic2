@@ -1,0 +1,66 @@
+{
+  "name": "head-academic-desktop",
+  "productName": "Head Academic",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.mjs",
+  "scripts": {
+    "build:web": "npm --prefix web run build",
+    "start": "npm run build:web && electron .",
+    "dist": "npm run build:web && electron-builder --mac --arm64"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25"
+  },
+  "build": {
+    "appId": "io.wildcats.head-academic",
+    "productName": "Head Academic",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "server",
+        "to": "server",
+        "filter": [
+          "**/*",
+          "!node_modules/@anthropic-ai/claude-agent-sdk-*/**",
+          "!**/*.check.ts",
+          "!.env.example",
+          "!.env"
+        ]
+      },
+      {
+        "from": "web/dist",
+        "to": "web/dist"
+      },
+      {
+        "from": "vault/memory",
+        "to": "vault-seed/memory"
+      },
+      {
+        "from": "vault/templates",
+        "to": "vault-seed/templates"
+      },
+      {
+        "from": "head_academic_v3.md",
+        "to": "vault-seed/head_academic_v3.md"
+      }
+    ],
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.education",
+      "icon": "desktop/icon.icns",
+      "identity": null
+    }
+  }
+}

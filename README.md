@@ -40,6 +40,29 @@ cd web && npm run dev        # UI  on http://localhost:5173
 
 Open **http://localhost:5173**. The UI proxies `/api` to the backend.
 
+## Desktop app (macOS)
+
+One-click alternative to the two terminals — see `DESKTOP_APP_PLAN_MACOS.md` for the design
+and **`INSTALL.md` for the full step-by-step installation guide** (new-Mac setup included).
+
+```bash
+npm install      # repo root: Electron + electron-builder
+npm run dist     # builds web/ and packages "release/Head Academic-3.0.0-arm64.dmg"
+```
+
+Drag the app to Applications and launch from Spotlight. It spawns the server itself on a
+free localhost port and serves the built UI from it. Paths and the optional Gamma key come
+from `~/Library/Application Support/head_academic/config.json`:
+
+```json
+{ "vaultDir": "…/head_academic2/vault", "guidancePath": "…/head_academic2/head_academic_v3.md", "gammaApiKey": "sk-…" }
+```
+
+Without that file, the app seeds a fresh vault into `~/head_academic/` on first run. Chat
+auth uses the installed `claude` CLI (`~/.local/bin/claude`) — stay logged in there. Server
+output lands in `~/Library/Logs/Head Academic/server.log`. Closing the window quits
+the app (it warns first if lessons are still generating).
+
 ## How it flows
 
 1. **Chat** to brainstorm. Replies stream instantly.

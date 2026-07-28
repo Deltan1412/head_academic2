@@ -4,6 +4,7 @@
 import { createDeck, createDeckFromTemplate, type GammaResult } from '../gamma/client.js';
 import { readTemplate } from '../vault/templates.js';
 import { runDesignApply } from '../agent/runner.js';
+import { trackInFlight } from '../inflight.js';
 import { config } from '../config.js';
 
 export async function pushToGamma(opts: {
@@ -24,12 +25,14 @@ export async function pushToGamma(opts: {
 
   // A design note naming a Gamma deck (`gamma:` frontmatter) remixes that deck, so the
   // teacher's own layout and theme carry over. Otherwise generate from scratch.
-  return design?.gamma
-    ? createDeckFromTemplate({ templateRef: design.gamma, inputText, title: opts.title })
-    : createDeck({
-        inputText,
-        title: opts.title,
-        numCards: opts.numCards ?? config.gammaNumCards,
-        themeName: design?.theme || undefined,
-      });
+  return trackInFlight(() =>
+    design?.gamma
+      ? createDeckFromTemplate({ templateRef: design.gamma, inputText, title: opts.title })
+      : createDeck({
+          inputText,
+          title: opts.title,
+          numCards: opts.numCards ?? config.gammaNumCards,
+          themeName: design?.theme || undefined,
+        }),
+  );
 }

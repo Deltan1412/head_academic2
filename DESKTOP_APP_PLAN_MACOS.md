@@ -1,6 +1,8 @@
 # head_academic v3 → one-click desktop app on **macOS (MacBook)**
 
-**Status:** proposal, not yet implemented. Companion to `DESKTOP_APP_PLAN.md` (Linux). This one is standalone — you can execute it without reading the other — but the deep rationale for the shared architecture lives there.
+**Status:** ✅ implemented (2026-07-29). Companion to `DESKTOP_APP_PLAN.md` (Linux). This one is standalone — you can execute it without reading the other — but the deep rationale for the shared architecture lives there.
+
+> Implementation notes vs. this plan: auth went straight to the delta-② fallback (`pathToClaudeCodeExecutable` → the installed `~/.local/bin/claude`), so **all** SDK platform binaries are excluded from the bundle (~150 MB saved) and no Keychain prompt appears. `server/.env` is never packaged — the Gamma key belongs in `~/Library/Application Support/head_academic/config.json` (`"gammaApiKey"`). Lifecycle is quit-on-close. The vault stays in this repo via that same config file.
 
 ---
 

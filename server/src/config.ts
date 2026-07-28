@@ -1,6 +1,8 @@
 // Central config. Reads env once, resolves all paths to absolutes.
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
 
 const serverRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url))); // server/
 
@@ -16,6 +18,17 @@ function resolveFromServer(p: string): string {
   return path.isAbsolute(p) ? p : path.resolve(serverRoot, p);
 }
 
+// Prefer the user's installed Claude CLI over the SDK's bundled binary. On macOS the
+// OAuth credentials live in the Keychain, granted to the installed CLI — a different
+// binary (the bundled one, inside a packaged app) triggers a Keychain prompt or a
+// silent auth failure. null falls back to the SDK default.
+function resolveClaudeCli(): string | null {
+  const fromEnv = process.env.CLAUDE_CLI_PATH?.trim();
+  if (fromEnv) return fromEnv;
+  const installed = path.join(os.homedir(), '.local', 'bin', 'claude');
+  return fs.existsSync(installed) ? installed : null;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   vaultDir: resolveFromServer(process.env.VAULT_DIR ?? '../vault'),
@@ -27,7 +40,10 @@ export const config = {
   gammaNumCards: Math.min(30, Math.max(1, Number(process.env.GAMMA_NUM_CARDS ?? 30))),
   model: process.env.MODEL?.trim() || undefined,
   lessonConcurrency: Math.max(1, Number(process.env.LESSON_CONCURRENCY ?? 2)),
-  webOrigin: 'http://localhost:5173',
+  webOrigin: process.env.WEB_ORIGIN ?? 'http://localhost:5173',
+  // Built SPA served same-origin by Express — the desktop app loads this directly.
+  webDist: resolveFromServer(process.env.WEB_DIST ?? '../web/dist'),
+  claudeExecutable: resolveClaudeCli(),
 } as const;
 
 // Guardrail: the subscription-auth story breaks silently if a key is set.

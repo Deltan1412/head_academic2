@@ -105,7 +105,7 @@ export default function App() {
           </>
         ) : (
           <div className="chat__welcome">
-            <h1>head_academic</h1>
+            <h1>Head Academic</h1>
             <p className="muted">Start a chat to brainstorm and generate a course.</p>
             <button className="btn" onClick={() => void create()}>
               New chat

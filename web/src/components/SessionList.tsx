@@ -15,7 +15,7 @@ export function SessionList({ sessions, currentId, onSelect, onNew, onDelete, on
   return (
     <aside className="sessions">
       <div className="sessions__head">
-        <span className="brand">head_academic</span>
+        <span className="brand">Head Academic</span>
         <button className="btn btn--small" onClick={onNew}>
           + New
         </button>

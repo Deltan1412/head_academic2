@@ -9,6 +9,7 @@ import { streamRouter } from './routes/stream.js';
 import { settingsRouter } from './routes/settings.js';
 import { templatesRouter } from './routes/templates.js';
 import { gammaConfigured } from './gamma/client.js';
+import { inFlightCount } from './inflight.js';
 import { log, logDir } from './log.js';
 
 const app = express();
@@ -25,7 +26,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/api/health', (_req, res) =>
-  res.json({ ok: true, gamma: gammaConfigured(), model: config.model ?? 'sdk-default' }),
+  res.json({ ok: true, gamma: gammaConfigured(), model: config.model ?? 'sdk-default', inFlight: inFlightCount() }),
 );
 
 app.use('/api/sessions', sessionsRouter);
@@ -35,7 +36,14 @@ app.use('/api/materials', materialsRouter);
 app.use('/api/templates', templatesRouter); // /api/templates/content, /api/templates/design
 app.use('/api', settingsRouter); // GET /api/models, GET+PUT /api/settings/model
 
-app.listen(config.port, () => {
+// The built SPA, same-origin — the desktop app (and any plain browser) loads the UI from
+// here with no Vite dev server. Mounted after the API routers so /api/* always wins.
+// Routing is hash-based, so no history-fallback catch-all is needed.
+app.use(express.static(config.webDist));
+
+// Loopback only: the agent runs with bypassPermissions, so this must never listen on a
+// LAN-reachable interface (this machine is a laptop that joins public Wi-Fi).
+app.listen(config.port, '127.0.0.1', () => {
   console.log(`head_academic v3 API on http://localhost:${config.port}`);
   console.log(`  vault:    ${config.vaultDir}`);
   console.log(`  guidance: ${config.guidancePath}`);
