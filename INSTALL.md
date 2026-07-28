@@ -214,3 +214,35 @@ After editing this file, quit and reopen the app.
    ```
 
 Editing the house-style file or vault notes needs **no** rebuild — the AI reads them fresh on every turn.
+
+---
+
+## Uninstalling
+
+Deleting the app **never deletes your chats and courses** — they are plain files in your vault folder, outside the app.
+
+**Basic:** quit the app, then drag **Head Academic** from Applications to the Trash. Done.
+
+**Full cleanup** (also removes settings, caches, and logs):
+
+```bash
+rm -rf "/Applications/Head Academic.app"
+rm -rf "$HOME/Library/Application Support/head_academic"   # your config.json
+rm -rf "$HOME/Library/Application Support/Head Academic"   # internal cache
+rm -rf "$HOME/Library/Logs/Head Academic"                  # logs
+```
+
+**Only if you want your data gone too** — this erases all chats and courses, there is no undo:
+
+```bash
+rm -rf ~/head_academic
+```
+
+(If your config pointed the vault at a git repo instead, just leave the repo alone — the data stays safe there.)
+
+> **On the Mac you build on:** Spotlight can still find and launch the build copy of the app
+> inside the repo, at `release/mac-arm64/Head Academic.app`. Delete that folder too (or the
+> whole `release/` folder) — `npm run dist` recreates it anytime. The `.dmg` file is fine to
+> keep; Spotlight does not launch apps from inside it.
+
+The Claude command-line tool is separate and is not removed by any of the above.
