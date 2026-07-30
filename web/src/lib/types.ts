@@ -89,6 +89,12 @@ export interface ModelSettings {
   model: string | null; // null = default
 }
 
+// The key itself never leaves the server — only whether one is set and its last 4 chars.
+export interface GammaSettings {
+  configured: boolean;
+  hint: string | null;
+}
+
 export interface CoursePlan {
   slug: string;
   title: string;

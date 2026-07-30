@@ -534,30 +534,24 @@ body {
   color: var(--rose);
   border-color: var(--rose-line);
 }
-.composer__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
+/* Templates modal: Content | Design, each column scrolling on its own. */
+.composer__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  min-height: 0;
 }
-.composer__menu {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  z-index: 11;
-  width: 260px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 8px 28px rgba(44, 38, 34, 0.14);
-  padding: 6px;
+.composer__col {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-y: auto;
+  max-height: 60vh;
 }
-.composer__menu--form {
-  width: 320px;
-  gap: 8px;
-  padding: 10px;
+/* "Import gamma design" — sits under the Design list, not a list row. */
+.composer__col-cta {
+  margin-top: 8px;
+  align-self: flex-start;
 }
 .composer__menu-head {
   font-size: 12px;
@@ -585,11 +579,6 @@ body {
   color: var(--rose);
   font-weight: 600;
 }
-.composer__menu-sep {
-  height: 1px;
-  background: var(--line);
-  margin: 4px 0;
-}
 .composer__field {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -603,10 +592,9 @@ body {
 .composer__field:focus {
   outline: 2px solid var(--rose-line);
 }
-.composer__menu-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+/* Stacked forms stack their fields — .modal__box itself has no gap. */
+.modal__box .composer__field + .composer__field {
+  margin-top: 8px;
 }
 .btn--ghost {
   background: transparent;
@@ -921,6 +909,14 @@ body {
 .modal__box--narrow {
   width: min(420px, 100%);
 }
+/* The two-column templates picker. */
+.modal__box--cols {
+  width: min(680px, 100%);
+}
+/* A form opened from inside a modal — sits above it, the block still visible behind. */
+.modal--stacked {
+  z-index: 70;
+}
 .design__list {
   display: flex;
   flex-direction: column;
@@ -1198,3 +1194,52 @@ body {
   background: var(--cream);
 }
 
+
+/* ---- Settings page (#/settings) ---- */
+.settings__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 20px;
+  max-width: 640px;
+  width: 100%;
+  margin-inline: auto;
+}
+.settings__group {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  margin-bottom: 16px;
+}
+.settings__group h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.settings__group .muted {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.settings__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.settings__input {
+  flex: 1;
+  min-width: 220px;
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cream);
+}
+.settings__ok {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #2b7a4b;
+}
+.settings__note {
+  margin: 12px 0 0 !important;
+}

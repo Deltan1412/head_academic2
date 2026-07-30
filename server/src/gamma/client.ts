@@ -20,6 +20,19 @@ export function gammaConfigured(): boolean {
   return Boolean(config.gammaApiKey);
 }
 
+// Does Gamma accept this key? The cheapest authenticated call there is — used before
+// saving a key from the UI, so a typo fails here instead of at the first deck push.
+export async function verifyKey(apiKey: string): Promise<{ ok: boolean; error: string | null }> {
+  try {
+    const res = await fetch(`${API}/themes?limit=1`, { headers: { 'X-API-KEY': apiKey } });
+    if (res.ok) return { ok: true, error: null };
+    if (res.status === 401 || res.status === 403) return { ok: false, error: 'Gamma rejected this key' };
+    return { ok: false, error: `Gamma returned ${res.status}` };
+  } catch (err: any) {
+    return { ok: false, error: `could not reach Gamma: ${err?.message ?? err}` };
+  }
+}
+
 // Create a presentation from lesson markdown and wait for the shareable URL.
 export async function createDeck(opts: {
   inputText: string;

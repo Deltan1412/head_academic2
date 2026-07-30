@@ -20,7 +20,13 @@ export const config = {
   port: Number(process.env.PORT ?? 3000),
   vaultDir: resolveFromServer(process.env.VAULT_DIR ?? '../vault'),
   guidancePath: resolveFromServer(process.env.GUIDANCE_PATH ?? '../head_academic_v3.md'),
-  gammaApiKey: process.env.GAMMA_API_KEY?.trim() || null,
+  // Built SPA. Present only after `npm run build` in web/ (i.e. the packaged .app).
+  webDist: resolveFromServer('../web/dist'),
+  // A getter, not a snapshot: the Settings panel writes GAMMA_API_KEY into process.env
+  // (and .env) at runtime, and every reader below picks it up without a restart.
+  get gammaApiKey(): string | null {
+    return process.env.GAMMA_API_KEY?.trim() || null;
+  },
   // Test mode: log the payload and return a fake deck URL instead of spending a Gamma credit.
   gammaDryRun: process.env.GAMMA_DRY_RUN === '1',
   // Gamma slide count, capped at 30 (the plan's per-request ceiling).

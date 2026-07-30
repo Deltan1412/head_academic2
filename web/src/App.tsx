@@ -2,16 +2,15 @@
 import { useEffect, useState } from 'react';
 import { useSessions } from './hooks/useSessions';
 import { useChat } from './hooks/useChat';
-import { useModels } from './hooks/useModels';
 import { useTemplates } from './hooks/useTemplates';
 import { SessionList } from './components/SessionList';
 import { MessageList } from './components/MessageList';
 import { Composer } from './components/Composer';
 import { MaterialsPanel } from './components/MaterialsPanel';
-import { ModelPicker } from './components/ModelPicker';
+import { SettingsPanel } from './components/SettingsPanel';
 
-// The URL hash is the router: `#/c/<id>` selects a chat, and a trailing `/materials`
-// (`#/materials` or `#/c/<id>/materials`) opens the materials overlay on top of it.
+// The URL hash is the router: `#/c/<id>` selects a chat, and a trailing `/materials` or
+// `/settings` opens that overlay on top of it.
 function useHashRoute(): string {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
@@ -26,7 +25,6 @@ export default function App() {
   const route = useHashRoute();
   const { sessions, currentId, setCurrentId, refresh, create, remove, rename, setTemplate } = useSessions();
   const chat = useChat(currentId);
-  const models = useModels();
   const content = useTemplates('content');
   const design = useTemplates('design');
   const current = sessions.find((s) => s.id === currentId);
@@ -34,7 +32,10 @@ export default function App() {
   // signal — the same text added twice must still register as two additions.
   const [quote, setQuote] = useState<{ text: string; n: number } | null>(null);
   const showMaterials = route.endsWith('/materials');
-  const materialsHref = currentId ? `#/c/${encodeURIComponent(currentId)}/materials` : '#/materials';
+  const showSettings = route.endsWith('/settings');
+  const chatHash = currentId ? `#/c/${encodeURIComponent(currentId)}` : '';
+  const materialsHref = currentId ? `${chatHash}/materials` : '#/materials';
+  const settingsHref = currentId ? `${chatHash}/settings` : '#/settings';
 
   // The server auto-titles a session from its first message, but only the reply carries
   // that back — pull it in once the first turn lands so the sidebar updates live.
@@ -59,12 +60,9 @@ export default function App() {
             <a className="btn btn--ghost btn--small manage-btn" href={materialsHref}>
               Course material
             </a>
-            <ModelPicker
-              models={models.models}
-              current={models.current}
-              onChange={(v) => void models.change(v)}
-              disabled={models.saving}
-            />
+            <a className="btn btn--ghost btn--small manage-btn" href={settingsHref}>
+              Settings
+            </a>
           </>
         }
       />
@@ -114,9 +112,11 @@ export default function App() {
         )}
       </main>
 
+      {showSettings && <SettingsPanel onClose={() => (window.location.hash = chatHash)} />}
+
       {showMaterials && (
         <MaterialsPanel
-          onClose={() => (window.location.hash = currentId ? `#/c/${encodeURIComponent(currentId)}` : '')}
+          onClose={() => (window.location.hash = chatHash)}
           sessions={sessions}
           onOpenChat={(id) => {
             void refresh(); // the chat was just created — get it into the sidebar

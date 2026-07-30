@@ -16,8 +16,8 @@ interface Props {
   onOpenMenu?: () => void; // chance to refresh the lists before they show
 }
 
-// The "+" button and the templates popover that hangs off it — owns its own open/close,
-// name and body state so the parent composer doesn't have to.
+// The "+" button and the templates modal it opens — owns its own open/close, name and
+// body state so the parent composer doesn't have to.
 export function TemplateMenu({ templates, active, onSelectTemplate, onSaveTemplate, onOpenMenu }: Props) {
   const [menu, setMenu] = useState<Menu>({ mode: 'closed' });
   const [name, setName] = useState('');
@@ -53,13 +53,13 @@ export function TemplateMenu({ templates, active, onSelectTemplate, onSaveTempla
     close();
   };
 
-  // One block inside the "+" popover — the "Content · What gets built" (or "Design ·
+  // One scrollable column inside the modal — the "Content · What gets built" (or "Design ·
   // How the deck looks") heading, a "None" row, one row per saved template with the
-  // current pick highlighted, and a "+ New … template…" row that swaps to the form.
-  const section = (type: TemplateType) => {
+  // current pick highlighted, and a "+ New … template…" row that opens the form on top.
+  const column = (type: TemplateType) => {
     const k = KIND[type];
     return (
-      <div key={type}>
+      <div className="composer__col" key={type}>
         {/* Grey section heading, e.g. "Content · What gets built" */}
         <div className="composer__menu-head">
           {k.label} <span className="muted">· {k.hint}</span>
@@ -93,8 +93,8 @@ export function TemplateMenu({ templates, active, onSelectTemplate, onSaveTempla
         </button>
         {/* Design only: reuse a deck the teacher built by hand in Gamma (paste its URL) */}
         {type === 'design' && (
-          <button className="composer__menu-item muted" onClick={() => setMenu({ mode: 'gamma' })}>
-            🔗 Reuse a Gamma deck (paste URL)…
+          <button className="btn btn--ghost btn--small composer__col-cta" onClick={() => setMenu({ mode: 'gamma' })}>
+            Import gamma design
           </button>
         )}
       </div>
@@ -103,7 +103,7 @@ export function TemplateMenu({ templates, active, onSelectTemplate, onSaveTempla
 
   return (
     <div className="composer__plus-wrap">
-      {/* The round "+" button — toggles the templates popover */}
+      {/* The round "+" button — opens the templates modal */}
       <button
         className="composer__plus"
         onClick={() => (menu.mode === 'closed' ? openMenu() : close())}
@@ -113,80 +113,94 @@ export function TemplateMenu({ templates, active, onSelectTemplate, onSaveTempla
         +
       </button>
 
-      {/* Invisible full-screen catch — click anywhere off the popover to close it */}
-      {menu.mode !== 'closed' && <div className="composer__backdrop" onClick={close} />}
-
-      {/* Popover, list mode: Content section, divider, Design section */}
-      {menu.mode === 'list' && (
-        <div className="composer__menu">
-          {section('content')}
-          <div className="composer__menu-sep" />
-          {section('design')}
-        </div>
-      )}
-
-      {/* Popover, form mode: the "New … template" editor (name + body + Back/Save) */}
-      {menu.mode === 'new' && (
-        <div className="composer__menu composer__menu--form">
-          {/* Form heading, e.g. "New design template" */}
-          <div className="composer__menu-head">New {KIND[menu.type].label.toLowerCase()} template</div>
-          {/* Template name field */}
-          <input
-            className="composer__field"
-            placeholder="Name, e.g. Survival 4-day"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-          />
-          {/* Template body field — placeholder differs per type (content vs design) */}
-          <textarea
-            className="composer__field composer__field--area"
-            placeholder={KIND[menu.type].placeholder}
-            value={body}
-            rows={6}
-            onChange={(e) => setBody(e.target.value)}
-          />
-          {/* Footer: Back (to the list) and Save */}
-          <div className="composer__menu-actions">
-            <button className="btn btn--ghost" onClick={() => setMenu({ mode: 'list' })}>
-              Back
-            </button>
-            <button className="btn" onClick={() => void saveNew(menu.type)} disabled={!name.trim()}>
-              Save
-            </button>
+      {/* The templates modal: two scrollable columns, Content | Design. Stays mounted
+          underneath while a form sits on top of it. */}
+      {menu.mode !== 'closed' && (
+        <div className="modal" onClick={close}>
+          <div className="modal__box modal__box--cols" onClick={(e) => e.stopPropagation()}>
+            <header className="modal__head">
+              <h3>Templates</h3>
+              <button className="btn btn--ghost btn--small" onClick={close}>
+                Close
+              </button>
+            </header>
+            <div className="composer__cols">
+              {column('content')}
+              {column('design')}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Popover, Gamma mode: paste a deck URL to reuse its design as a design template */}
+      {/* Layered on top of the whole block: the "New … template" editor (name + body) */}
+      {menu.mode === 'new' && (
+        <div className="modal modal--stacked" onClick={() => setMenu({ mode: 'list' })}>
+          <div className="modal__box modal__box--narrow" onClick={(e) => e.stopPropagation()}>
+            <header className="modal__head">
+              <h3>New {KIND[menu.type].label.toLowerCase()} template</h3>
+            </header>
+            {/* Template name field */}
+            <input
+              className="composer__field"
+              placeholder="Name, e.g. Survival 4-day"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoFocus
+            />
+            {/* Template body field — placeholder differs per type (content vs design) */}
+            <textarea
+              className="composer__field composer__field--area"
+              placeholder={KIND[menu.type].placeholder}
+              value={body}
+              rows={8}
+              onChange={(e) => setBody(e.target.value)}
+            />
+            {/* Footer: Back (to the columns) and Save */}
+            <div className="modal__actions">
+              <button className="btn btn--ghost" onClick={() => setMenu({ mode: 'list' })}>
+                Back
+              </button>
+              <button className="btn" onClick={() => void saveNew(menu.type)} disabled={!name.trim()}>
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Layered on top of the whole block: paste a deck URL to reuse its design */}
       {menu.mode === 'gamma' && (
-        <div className="composer__menu composer__menu--form">
-          <div className="composer__menu-head">Reuse a Gamma deck</div>
-          {/* The deck URL (or bare id) — pasting it also pre-fills the name */}
-          <input
-            className="composer__field"
-            placeholder="https://gamma.app/docs/…"
-            value={body}
-            autoFocus
-            onChange={(e) => {
-              setBody(e.target.value);
-              if (!name.trim()) setName(nameFromGammaUrl(e.target.value));
-            }}
-          />
-          {/* The name it shows up as in the Design list */}
-          <input
-            className="composer__field"
-            placeholder="Name for this look, e.g. My Survival Deck"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <div className="composer__menu-actions">
-            <button className="btn btn--ghost" onClick={() => setMenu({ mode: 'list' })}>
-              Back
-            </button>
-            <button className="btn" onClick={() => void saveGammaDeck()} disabled={!name.trim() || !body.trim()}>
-              Save
-            </button>
+        <div className="modal modal--stacked" onClick={() => setMenu({ mode: 'list' })}>
+          <div className="modal__box modal__box--narrow" onClick={(e) => e.stopPropagation()}>
+            <header className="modal__head">
+              <h3>Import gamma design</h3>
+            </header>
+            {/* The deck URL (or bare id) — pasting it also pre-fills the name */}
+            <input
+              className="composer__field"
+              placeholder="https://gamma.app/docs/…"
+              value={body}
+              autoFocus
+              onChange={(e) => {
+                setBody(e.target.value);
+                if (!name.trim()) setName(nameFromGammaUrl(e.target.value));
+              }}
+            />
+            {/* The name it shows up as in the Design list */}
+            <input
+              className="composer__field"
+              placeholder="Name for this look, e.g. My Survival Deck"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <div className="modal__actions">
+              <button className="btn btn--ghost" onClick={() => setMenu({ mode: 'list' })}>
+                Back
+              </button>
+              <button className="btn" onClick={() => void saveGammaDeck()} disabled={!name.trim() || !body.trim()}>
+                Save
+              </button>
+            </div>
           </div>
         </div>
       )}
