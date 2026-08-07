@@ -1,6 +1,6 @@
 // Model listing + the persisted model choice + the Gamma API key. HTTP wiring only.
 import { Router } from 'express';
-import { listModels } from '../agent/models.js';
+import { listModels, checkAuth } from '../agent/models.js';
 import { getSettings, setModel } from '../vault/settings.js';
 import { config } from '../config.js';
 import { upsertEnv } from '../env-file.js';
@@ -23,6 +23,17 @@ settingsRouter.put('/settings/model', async (req, res) => {
     return res.status(400).json({ message: 'model must be a string or null' });
   }
   res.json(await setModel(model));
+});
+
+// Claude login state, re-checked at most once per calendar day (the SDK call is a real
+// network round-trip). `?force=1` re-checks now — the UI uses it after coming back online.
+let authCache: { day: string; ok: boolean } | null = null;
+settingsRouter.get('/settings/claude', async (req, res) => {
+  const day = new Date().toDateString();
+  if (req.query.force === '1' || authCache?.day !== day) {
+    authCache = { day, ok: await checkAuth() };
+  }
+  res.json({ ok: authCache.ok, checkedAt: authCache.day });
 });
 
 // Never send the key back to the browser — only whether one is set, and enough of a

@@ -10,6 +10,7 @@ import { materialsRouter } from './routes/materials.js';
 import { streamRouter } from './routes/stream.js';
 import { settingsRouter } from './routes/settings.js';
 import { templatesRouter } from './routes/templates.js';
+import { uploadsRouter } from './routes/uploads.js';
 import { gammaConfigured } from './gamma/client.js';
 import { log, logDir } from './log.js';
 
@@ -35,6 +36,7 @@ app.use('/api/sessions', streamRouter); // GET /api/sessions/:id/stream
 app.use('/api/courses', coursesRouter);
 app.use('/api/materials', materialsRouter);
 app.use('/api/templates', templatesRouter); // /api/templates/content, /api/templates/design
+app.use('/api/uploads', uploadsRouter); // POST raw file bytes, ?name=deck.pptx
 app.use('/api', settingsRouter); // GET /api/models, GET+PUT /api/settings/model
 
 // Packaged mode: if web/ has been built, serve it from this same port so there is one URL

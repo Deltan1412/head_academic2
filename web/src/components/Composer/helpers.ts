@@ -1,3 +1,4 @@
+import type { Upload } from '../../api/uploads';
 import type { TemplateSummary, TemplateType } from '../../lib/types';
 
 export const MAX_LINES = 5;
@@ -31,6 +32,14 @@ export function appendQuote(draft: string, text: string): string {
     .map((l) => `> ${l}`)
     .join('\n');
   return (draft.trim() ? `${draft.replace(/\n+$/, '')}\n\n` : '') + q + '\n\n';
+}
+
+// Attachments ride in the message text itself, one line each below what she typed — so they
+// survive reload, branch switches and edit-and-rerun exactly like the rest of the message.
+// The server writes the line (it knows what conversion happened); this only places it.
+export function withAttachments(text: string, files: Upload[]): string {
+  if (!files.length) return text;
+  return [text, ...files.map((f) => f.line)].filter(Boolean).join('\n\n');
 }
 
 // Per-type copy, so the menu and the new-template form explain themselves.

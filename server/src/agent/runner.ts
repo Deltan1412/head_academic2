@@ -7,6 +7,8 @@ import { buildSystemPrompt, renderTranscript } from './prompt.js';
 import { buildToolServer, type ToolContext } from './tools.js';
 import { resolveModel } from '../vault/settings.js';
 import { findLesson } from '../vault/store.js';
+import { isInVault } from '../vault/files.js';
+import { config } from '../config.js';
 import { log } from '../log.js';
 import type { CoursePlan, Message } from '../types.js';
 
@@ -56,7 +58,17 @@ async function runQuery(opts: RunOptions): Promise<string> {
       ...(model ? { model } : {}),
       ...(opts.abortController ? { abortController: opts.abortController } : {}),
       mcpServers: { [serverName]: server },
-      allowedTools,
+      // Read is the one built-in tool we take: it renders PDFs and images to the model, which
+      // is how an attached deck's design reaches it at all. Unlike our read_file it is NOT
+      // vault-scoped by construction, so canUseTool below is what keeps it inside the vault.
+      allowedTools: [...allowedTools, 'Read'],
+      canUseTool: async (toolName, input) => {
+        if (toolName !== 'Read') return { behavior: 'allow', updatedInput: input };
+        const target = String(input?.file_path ?? '');
+        if (target && isInVault(target)) return { behavior: 'allow', updatedInput: input };
+        return { behavior: 'deny', message: `Read is limited to the vault; ${target} is outside it.` };
+      },
+      cwd: config.vaultDir, // so a vault-relative path the model guesses at still lands right
       settingSources: [], // don't sweep CLAUDE.md / project settings off disk
       includePartialMessages: true,
       permissionMode: 'bypassPermissions',

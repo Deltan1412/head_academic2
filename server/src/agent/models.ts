@@ -1,6 +1,10 @@
 // Lists the Claude models this account can use, via the SDK's supportedModels().
 // Cached for the process lifetime; falls back to a curated list if the call fails.
 import { query } from '@anthropic-ai/claude-agent-sdk';
+import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { homedir } from 'node:os';
+import path from 'node:path';
 
 export interface ModelInfo {
   value: string; // what goes into query({ options: { model } }); 'default' = SDK chooses
@@ -26,6 +30,39 @@ export async function listModels(): Promise<ModelInfo[]> {
   } catch {
     return FALLBACK;
   }
+}
+
+// Is the Claude subscription login still good? Read the same credential store the CLI
+// writes at `claude login`: ~/.claude/.credentials.json, or the macOS Keychain when the
+// app runs there. The access token auto-refreshes, so the refresh token's expiry is the
+// real logout horizon. No network call — the SDK has no authenticated probe cheap enough
+// (supportedModels() answers even when logged out).
+export async function checkAuth(): Promise<boolean> {
+  if (process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN) return true;
+  const raw = await readCredentials();
+  if (!raw) return false;
+  try {
+    const oauth = JSON.parse(raw)?.claudeAiOauth;
+    return Boolean(oauth?.refreshToken) && Number(oauth.refreshTokenExpiresAt ?? 0) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+async function readCredentials(): Promise<string | null> {
+  try {
+    return await readFile(path.join(homedir(), '.claude', '.credentials.json'), 'utf8');
+  } catch {
+    /* absent — on macOS the CLI keeps it in the Keychain instead */
+  }
+  if (process.platform !== 'darwin') return null;
+  return new Promise((resolve) =>
+    execFile(
+      'security',
+      ['find-generic-password', '-s', 'Claude Code-credentials', '-w'],
+      (err, stdout) => resolve(err ? null : stdout.trim() || null),
+    ),
+  );
 }
 
 async function fetchFromSdk(): Promise<ModelInfo[]> {

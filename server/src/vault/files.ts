@@ -24,6 +24,18 @@ function resolveInVault(relPath: string): string {
   return abs;
 }
 
+// The absolute path of a vault-relative one, for the few things that need a real path:
+// the built-in Read tool (which takes absolute paths) and the LibreOffice converter.
+export function vaultAbs(relPath: string): string {
+  return resolveInVault(relPath);
+}
+
+// True only for paths inside the vault. Backs the Read-tool guard in the runner.
+export function isInVault(absPath: string): boolean {
+  const abs = path.resolve(absPath);
+  return abs === VAULT || abs.startsWith(VAULT + path.sep);
+}
+
 export async function readVaultFile(relPath: string): Promise<string> {
   return fs.readFile(resolveInVault(relPath), 'utf8');
 }
@@ -32,6 +44,13 @@ export async function writeVaultFile(relPath: string, content: string): Promise<
   const abs = resolveInVault(relPath);
   await fs.mkdir(path.dirname(abs), { recursive: true });
   await fs.writeFile(abs, content, 'utf8');
+}
+
+// Attachments arrive as bytes, so they cannot go through writeVaultFile's utf8 path.
+export async function writeVaultBinary(relPath: string, data: Buffer): Promise<void> {
+  const abs = resolveInVault(relPath);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(abs, data);
 }
 
 export interface DirEntry {

@@ -8,6 +8,7 @@ import { MessageList } from './components/MessageList';
 import { Composer } from './components/Composer';
 import { MaterialsPanel } from './components/MaterialsPanel';
 import { SettingsPanel } from './components/SettingsPanel';
+import { ClaudeStatus } from './components/ClaudeStatus';
 
 // The URL hash is the router: `#/c/<id>` selects a chat, and a trailing `/materials` or
 // `/settings` opens that overlay on top of it.
@@ -21,8 +22,26 @@ function useHashRoute(): string {
   return hash;
 }
 
+// Everything here needs the network (Claude, Gamma), so an offline window is useless.
+// navigator.onLine only proves a link exists, not that the internet is reachable — good
+// enough to catch "wifi is off", which is what it is for.
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
+}
+
 export default function App() {
   const route = useHashRoute();
+  const online = useOnline();
   const { sessions, currentId, setCurrentId, refresh, create, remove, rename, setTemplate } = useSessions();
   const chat = useChat(currentId);
   const content = useTemplates('content');
@@ -63,6 +82,7 @@ export default function App() {
             <a className="btn btn--ghost btn--small manage-btn" href={settingsHref}>
               Settings
             </a>
+            <ClaudeStatus online={online} />
           </>
         }
       />
@@ -111,6 +131,15 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {!online && (
+        <div className="offline">
+          <div className="offline__card">
+            <h2>No internet connection</h2>
+            <p>head_academic needs an internet connection to run. Reconnect to continue.</p>
+          </div>
+        </div>
+      )}
 
       {showSettings && <SettingsPanel onClose={() => (window.location.hash = chatHash)} />}
 

@@ -149,6 +149,48 @@ body {
   background: var(--rose);
 }
 
+/* ---- Claude login status (sidebar footer) ---- */
+.claude-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.claude-status--checking .dot {
+  background: var(--muted);
+}
+.claude-status--ok .dot {
+  background: #4f9d69;
+}
+.claude-status--out .dot,
+.claude-status--down .dot {
+  background: #c2544d;
+}
+
+/* ---- Offline blocker ---- */
+.offline {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.offline__card {
+  max-width: 380px;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: center;
+}
+.offline__card p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
 /* ---- Model picker (sidebar footer) ---- */
 .sessions__footer {
   border-top: 1px solid var(--line);
@@ -469,7 +511,14 @@ body {
 .composer__chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+  font-size: 12px;
+}
+/* An upload that failed, sitting where its chip would have been. */
+.composer__chip-error {
+  color: #b3261e;
+  font-weight: 600;
 }
 .composer__chip {
   align-self: flex-start;
